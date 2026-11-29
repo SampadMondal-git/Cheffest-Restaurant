@@ -18,6 +18,8 @@ import {
 import { useCart } from "../../src/contexts/useCart";
 import Loader from "../global/loader";
 import { getOptimizedCloudinaryUrl } from "../../utils/cloudinaryImage";
+import foodCover from "../../src/assets/foods-images/food-cover.jpg";
+import foodCoverAlternate from "../../src/assets/foods-images/food-cover-1.jpg";
 
 // ----- Types -----
 type Item = {
@@ -332,7 +334,7 @@ function PopularDishes() {
     const imageUrl =
       item.images?.[0]?.secure_url
         ? getOptimizedCloudinaryUrl(item.images[0].secure_url, 600)
-        : "/src/assets/foods-images/food-cover.jpg";
+        : foodCover;
 
     return (
       <div
@@ -461,7 +463,7 @@ function PopularDishes() {
 
         <div
           className="h-48 sm:h-56 lg:h-64 w-full bg-cover bg-center"
-          style={{ backgroundImage: "url('/src/assets/foods-images/food-cover.jpg')" }}
+          style={{ backgroundImage: `url('${foodCover}')` }}
           aria-label="Food cover"
         />
 
@@ -469,7 +471,7 @@ function PopularDishes() {
 
         <div
           className="h-48 sm:h-56 lg:h-64 w-full bg-cover bg-center"
-          style={{ backgroundImage: "url('/src/assets/foods-images/food-cover-1.jpg')" }}
+          style={{ backgroundImage: `url('${foodCoverAlternate}')` }}
           aria-label="Food cover"
         />
 
