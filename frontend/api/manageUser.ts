@@ -1,4 +1,6 @@
 import apiClient from "./apiClient";
+import type { DataResponse, User } from "./types";
+import type { AxiosRequestConfig } from "axios";
 
 export const createUser = async (
   name: string,
@@ -45,18 +47,18 @@ export const manageUser = async (
   return response.data;
 };
 
-export const getUserDetailsByToken = async (token?: string): Promise<any> => {
-  const config: any = { withCredentials: true };
+export const getUserDetailsByToken = async (token?: string): Promise<DataResponse<User>> => {
+  const config: AxiosRequestConfig = { withCredentials: true };
   if (token) {
-    config.headers = { Authorization: `Bearer ${token}` };
+    config.headers = { ...config.headers, Authorization: `Bearer ${token}` };
   }
 
   const response = await apiClient.get("/user-details", config);
   return response.data;
 };
 
-export const getAllUsers = async (): Promise<any> => {
-  const response = await apiClient.get("/user/get-all-users", {
+export const getAllUsers = async (): Promise<User[]> => {
+  const response = await apiClient.get<{ users: User[] }>("/user/get-all-users", {
     withCredentials: true,
   });
   return response.data.users;
@@ -68,8 +70,8 @@ export const updateUserDetailsByToken = async (
   email: string,
   role?: string,
   position?: string,
-): Promise<any> => {
-  const response = await apiClient.patch(
+): Promise<DataResponse<User>> => {
+  const response = await apiClient.patch<DataResponse<User>>(
     "/update-user-details",
     { name, email, phone, role, position },
     { withCredentials: true },

@@ -1,4 +1,5 @@
 import apiClient from "./apiClient";
+import { isAxiosError } from "axios";
 
 interface SignupResponse {
   message: string;
@@ -107,8 +108,8 @@ export const validateToken = async (token: string): Promise<boolean> => {
   try {
     await apiClient.get(`/validate-token/${token}`);
     return true; // 200 means valid
-  } catch (error: any) {
-    if (error.response?.status === 400) {
+  } catch (error: unknown) {
+    if (isAxiosError(error) && error.response?.status === 400) {
       return false; // invalid/expired
     }
     throw error; // real error (server/network)

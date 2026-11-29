@@ -17,8 +17,9 @@ import {
   CupSoda,
   IceCream,
 } from "lucide-react";
-import { useCart } from "../../src/contexts/CartContext";
+import { useCart } from "../../src/contexts/useCart";
 import Loader from "../global/loader";
+import { getOptimizedCloudinaryUrl } from "../../utils/cloudinaryImage";
 
 // ----- Types -----
 type Item = {
@@ -126,8 +127,14 @@ const ReviewsSection = ({
   }, [itemId]);
 
   useEffect(() => {
-    fetchReviews();
-  }, [fetchReviews]);
+    void getReviewsByItemId(itemId)
+      .then((response) => {
+        const data = response?.data ?? response ?? [];
+        setReviews(Array.isArray(data) ? data : []);
+      })
+      .catch(() => setError("Could not load reviews."))
+      .finally(() => setReviewsLoading(false));
+  }, [itemId]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -139,7 +146,7 @@ const ReviewsSection = ({
       onReviewAdded(reviews.length + 1);
       setNewRating(0);
       setNewComment("");
-    } catch (err) {
+    } catch {
       alert("Failed to post review. Please try again.");
     } finally {
       setSubmitting(false);
@@ -307,51 +314,86 @@ function PopularDishes() {
   }, []);
 
   const renderDishCard = useCallback((item: Item) => {
+    const dietType = item.type?.toLowerCase();
     const imageUrl =
-      item.images?.[0]?.secure_url || "/src/assets/foods-images/food-cover.jpg";
+      item.images?.[0]?.secure_url
+        ? getOptimizedCloudinaryUrl(item.images[0].secure_url, 600)
+        : "/src/assets/foods-images/food-cover.jpg";
 
     return (
       <div
         key={item._id}
-        className="bg-white rounded-xl shadow-md overflow-hidden hover:shadow-xl transition w-full sm:w-[calc(50%-1rem)] lg:w-100"
+        className="group bg-white rounded-xl shadow-md overflow-hidden hover:shadow-xl transition w-full cursor-pointer text-left sm:w-[calc(50%-1rem)] lg:w-100"
       >
-        <img
-          src={imageUrl}
-          alt={item.name}
-          className="w-full h-56 sm:h-64 lg:h-74 object-cover cursor-pointer"
-          onClick={() => openDetailModal(item)}
-        />
-        <div className="px-3 sm:px-4 lg:px-4 py-3 sm:py-4 lg:py-4 border-t">
-          <div className="flex flex-wrap justify-between items-center mb-2">
-            <h3 className="font-semibold text-base sm:text-lg lg:text-lg">{item.name}</h3>
-            <span className="text-[#ff9900] font-bold text-sm sm:text-base lg:text-base">&#8377; {item.price}</span>
+        <div className="relative">
+          <img
+            src={imageUrl}
+            alt={item.name}
+            className="w-full h-56 sm:h-64 lg:h-74 object-cover"
+            onClick={() => openDetailModal(item)}
+          />
+          {dietType === "veg" && (
+            <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border-2 border-green-500 bg-white px-3 py-1.5 text-xs font-bold text-green-700 shadow-sm">
+              <span className="flex size-4 items-center justify-center rounded-sm border-2 border-green-600">
+                <span className="size-1.5 rounded-full bg-green-600" />
+              </span>
+              Veg
+            </span>
+          )}
+          {dietType === "non-veg" && (
+            <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border-2 border-red-500 bg-white px-3 py-1.5 text-xs font-bold text-red-700 shadow-sm">
+              <span className="flex size-4 items-center justify-center rounded-sm border-2 border-red-600">
+                <svg aria-hidden="true" viewBox="0 0 16 16" className="size-2.5 fill-red-600">
+                  <path d="M8 2 14 13H2L8 2Z" />
+                </svg>
+              </span>
+              Non-Veg
+            </span>
+          )}
+          <div className="absolute bottom-3 right-3 flex gap-2 opacity-100 transition-opacity duration-200 md:pointer-events-none md:opacity-0 md:group-hover:pointer-events-auto md:group-hover:opacity-100">
+            <button
+              type="button"
+              onClick={() => openDetailModal(item)}
+              aria-label={`View ${item.name} details`}
+              className="flex size-8 items-center justify-center rounded-full bg-white text-indigo-950 shadow-md hover:bg-gray-50 cursor-pointer"
+            >
+              <Eye size={16} />
+            </button>
+            {item.isAvailable !== false && (
+              <button
+                type="button"
+                onClick={() => addItem({
+                  id: item._id,
+                  name: item.name,
+                  price: item.price,
+                  image: item.images?.[0]?.secure_url,
+                })}
+                aria-label={`Add ${item.name} to cart`}
+                className="flex size-8 items-center justify-center rounded-full bg-[#ff9900] text-white shadow-md hover:bg-[#ff8800] cursor-pointer"
+              >
+                <ShoppingCart size={16} />
+              </button>
+            )}
           </div>
+        </div>
+        <div className="px-3 sm:px-4 lg:px-4 py-3 sm:py-4 lg:py-4 border-t">
+          <h3 className="mb-2 font-semibold text-base sm:text-lg lg:text-lg">{item.name}</h3>
           <p className="text-xs sm:text-sm lg:text-sm text-gray-600 mb-3 line-clamp-2">
             {item.description || "Delicious menu item with fresh ingredients."}
           </p>
-          <div className="flex flex-wrap justify-between items-center gap-2 mt-2">
+          <div className="mt-3 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-xs sm:text-sm lg:text-sm text-gray-700">
-              {item.type && (
-                <span className="rounded-full border border-[#ff9900] px-2 py-1 text-xs uppercase">
-                  {item.type}
-                </span>
-              )}
-              <StarRating rating={item.averageRating ?? 0} size={14} />
+              <StarRating rating={item.averageRating ?? 0} size={16} />
               <span className="font-semibold text-gray-700">
                 {(item.averageRating ?? 0).toFixed(1)}
               </span>
             </div>
-            <button
-              onClick={() => openDetailModal(item)}
-              className="bg-[#ff9900] text-white text-xs sm:text-sm lg:text-sm font-semibold px-3 sm:px-4 lg:px-4 py-1.5 sm:py-2 lg:py-2 rounded-md cursor-pointer hover:bg-[#ff8800]"
-            >
-              View details
-            </button>
+            <span className="text-[#ff9900] font-bold text-sm sm:text-base lg:text-base">&#8377; {item.price}</span>
           </div>
         </div>
       </div>
     );
-  }, [openDetailModal]);
+  }, [openDetailModal, addItem]);
 
   const renderSection = useCallback((title: string, itemsToShow: Item[]) => (
     <div className="flex justify-center items-center flex-col py-6 sm:py-10 lg:py-12 gap-3 sm:gap-4 lg:gap-4 text-center px-4 sm:px-6 lg:px-8">
@@ -461,7 +503,7 @@ function PopularDishes() {
                 <div className="rounded-xl overflow-hidden bg-gray-100">
                   {selectedItem.images.length > 0 ? (
                     <img
-                      src={selectedItem.images[selectedImageIndex]?.secure_url}
+                      src={getOptimizedCloudinaryUrl(selectedItem.images[selectedImageIndex]?.secure_url, 1200)}
                       alt={selectedItem.name}
                       className="w-full h-64 sm:h-72 lg:h-80 object-cover"
                     />
@@ -484,7 +526,7 @@ function PopularDishes() {
                         }`}
                       >
                         <img
-                          src={img.secure_url}
+                          src={getOptimizedCloudinaryUrl(img.secure_url, 160)}
                           alt={`${selectedItem.name}-${idx}`}
                           className="w-full h-full object-cover"
                         />
@@ -565,7 +607,11 @@ function PopularDishes() {
                 <div className="mb-6">
                   <button
                     onClick={() => {
-                      try { addItem({ id: selectedItem._id, name: selectedItem.name, price: selectedItem.price, image: selectedItem.images?.[0]?.secure_url }); } catch {}
+                      try {
+                        addItem({ id: selectedItem._id, name: selectedItem.name, price: selectedItem.price, image: selectedItem.images?.[0]?.secure_url });
+                      } catch {
+                        // Close the details panel even if the cart rejects the item.
+                      }
                       closeDetailModal();
                     }}
                     className="flex items-center gap-2 px-5 sm:px-6 lg:px-6 py-2 bg-[#ff9900] hover:bg-[#ff8800] text-white font-semibold rounded-lg shadow-md transition cursor-pointer text-sm sm:text-base lg:text-base"
@@ -593,7 +639,7 @@ function PopularDishes() {
                           <div className="aspect-video bg-gray-100">
                             {rel.images.length > 0 ? (
                               <img
-                                src={rel.images[0].secure_url}
+                                src={getOptimizedCloudinaryUrl(rel.images[0].secure_url, 500)}
                                 alt={rel.name}
                                 className="w-full h-full object-cover"
                               />

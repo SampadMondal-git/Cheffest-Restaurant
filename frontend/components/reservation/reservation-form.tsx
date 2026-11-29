@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import axios from "axios";
 import { BookTableForm } from "../../api/manageReservation";
 import { useConfirmation } from "../../src/contexts/useConfirmation";
+import TablePicker from "./table-picker";
 import {
   User, Mail, Phone, Calendar, Clock, BookOpen,
   ChevronLeft, ChevronRight, X, XCircle,
@@ -91,6 +92,7 @@ function DatePicker({
             ))}
             {days.map((day) => {
               const current = new Date(year, month, day);
+              const isPast = current.getTime() < today.getTime();
               const isToday = current.getTime() === today.getTime();
               const selected =
                 value === `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
@@ -98,12 +100,15 @@ function DatePicker({
                 <button
                   key={day}
                   type="button"
+                  disabled={isPast}
                   onClick={() => selectDay(day)}
-                  className={`h-9 w-9 rounded-full flex items-center justify-center transition ${selected
-                      ? "bg-[#ff9900] text-white"
-                      : isToday
-                        ? "bg-orange-50 text-[#ff9900] font-semibold"
-                        : "text-gray-700 hover:bg-gray-100"
+                  className={`h-9 w-9 rounded-full flex items-center justify-center transition ${isPast
+                      ? "text-gray-300 cursor-not-allowed"
+                      : selected
+                        ? "bg-[#ff9900] text-white cursor-pointer"
+                        : isToday
+                        ? "bg-orange-50 text-[#ff9900] font-semibold cursor-pointer"
+                        : "text-gray-700 hover:bg-gray-100 cursor-pointer"
                     }`}
                 >
                   {day}
@@ -261,6 +266,8 @@ function ReservationForm() {
   const [date, setDate] = useState('');
   const [time, setTime] = useState('');
   const [person, setPerson] = useState('');
+  const [selectedTableNumbers, setSelectedTableNumbers] = useState<number[]>([]);
+  const requiredTableCount = Number(person) > 6 ? 2 : 1;
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorToast, setErrorToast] = useState<string | null>(null);
 
@@ -269,20 +276,21 @@ function ReservationForm() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!date || !time) {
-      setErrorToast("Please select a date and time for your reservation.");
+    if (!date || !time || selectedTableNumbers.length !== requiredTableCount) {
+      setErrorToast(`Please select ${requiredTableCount === 2 ? "two available tables" : "an available table"} for your reservation.`);
       return;
     }
 
     setIsSubmitting(true);
     try {
-      await BookTableForm(name, email, phone, Number(person), time, date);
+      await BookTableForm(name, email, phone, Number(person), time, date, selectedTableNumbers);
       setName('');
       setEmail('');
       setPhone('');
       setPerson('');
       setTime('');
       setDate('');
+      setSelectedTableNumbers([]);
       setType("booking");
       // No success toast – just clear the form and redirect
     } catch (error) {
@@ -403,6 +411,7 @@ function ReservationForm() {
                   type="number"
                   placeholder="Person"
                   min="1"
+                  max="12"
                   value={person}
                   onChange={(e) => setPerson(e.target.value)}
                   className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-orange-400 transition [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
@@ -420,9 +429,11 @@ function ReservationForm() {
                 <TimePicker value={time} onChange={setTime} required />
               </div>
 
+              <TablePicker date={date} time={time} person={person} value={selectedTableNumbers} onChange={setSelectedTableNumbers} />
+
               <button
                 type="submit"
-                disabled={isSubmitting}
+                disabled={isSubmitting || selectedTableNumbers.length !== requiredTableCount}
                 className="mt-4 flex items-center justify-center gap-2 rounded-md bg-[#ff9900] py-3 font-semibold text-white transition hover:bg-[#ff8800] disabled:cursor-not-allowed disabled:opacity-60 sm:col-span-2 cursor-pointer"
               >
                 <BookOpen className="w-5 h-5" />

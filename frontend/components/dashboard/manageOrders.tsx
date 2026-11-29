@@ -2,46 +2,37 @@ import { useEffect, useState, useMemo, useRef, useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
 import { getAllOrders, manageOrderStatus } from "../../api/manageOrder";
 import Loader from "../global/loader";
+import DashboardBackButton from "./DashboardBackButton";
+import type { Order } from "../../api/types";
 
-// Type definitions
-interface OrderItem {
-    item: string;
-    nameAtOrder: string;
-    priceAtOrder: number;
-    quantity: number;
-    _id: string;
-}
+const ORDER_STATUS_UPDATE_WINDOW_MS = 24 * 60 * 60 * 1000;
 
-interface Payment {
-    method?: string;
-    status?: string;
-    transactionId?: string;
-    amount?: number;
-}
+const getNextOrderStatuses = (status: string): Order["status"][] => {
+    const transitions: Record<string, Order["status"][]> = {
+        pending: ["accepted", "cancelled"],
+        accepted: ["preparing", "cancelled"],
+        preparing: ["ready", "cancelled"],
+        ready: ["served"],
+        served: [],
+        cancelled: [],
+    };
+    return transitions[status.toLowerCase()] ?? [];
+};
 
-interface Order {
-    _id: string;
-    orderNumber: string;
-    status: string;
-    tableNumber: number;
-    totalAmount: number;
-    items: OrderItem[];
-    payment: Payment[];
-    user: string;
-    createdAt: string;
-    updatedAt: string;
-    serviceCharge?: number;
-    cGst?: number;
-    sGst?: number;
-    gst?: number;
-}
+const isOrderStatusEditable = (order: Order): boolean => {
+    const createdAt = new Date(order.createdAt).getTime();
+    const age = Date.now() - createdAt;
+    return Number.isFinite(createdAt) && age >= 0 && age < ORDER_STATUS_UPDATE_WINDOW_MS;
+};
 
 function ManageOrders() {
     const [searchParams] = useSearchParams();
     const [orders, setOrders] = useState<Order[]>([]);
     const [loading, setLoading] = useState<boolean>(true);
     const [error, setError] = useState<string | null>(null);
-    const [selectedStatus, setSelectedStatus] = useState<string | null>(null);
+    const [selectedStatus, setSelectedStatus] = useState<string | null>(() =>
+        searchParams.get("status")
+    );
     const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
     const [showStatusModal, setShowStatusModal] = useState<boolean>(false);
     const [statusUpdateLoading, setStatusUpdateLoading] =
@@ -49,22 +40,14 @@ function ManageOrders() {
     const [statusUpdateError, setStatusUpdateError] = useState<string | null>(
         null
     );
-    const [tempNewStatus, setTempNewStatus] = useState<string | null>(null);
+    const [tempNewStatus, setTempNewStatus] = useState<Order["status"] | null>(null);
 
-    const [selectedDate, setSelectedDate] = useState<Date | null>(null);
+    const [selectedDate, setSelectedDate] = useState<Date | null>(() =>
+        searchParams.get("date") === "today" ? new Date() : null
+    );
     const [showCalendar, setShowCalendar] = useState(false);
     const [calendarMonth, setCalendarMonth] = useState(new Date());
     const calendarRef = useRef<HTMLDivElement>(null);
-
-    useEffect(() => {
-        if (searchParams.get("date") === "today") {
-            setSelectedDate(new Date());
-        }
-        const status = searchParams.get("status");
-        if (status) {
-            setSelectedStatus(status);
-        }
-    }, [searchParams]);
 
     const getOrderTotal = (order: Order): number => {
         return order.items.reduce(
@@ -95,13 +78,7 @@ function ManageOrders() {
     const fetchOrders = useCallback(async () => {
         try {
             const response = await getAllOrders();
-            const data = response.data || response.orders || response;
-            let ordersArray: Order[] = [];
-            if (Array.isArray(data)) {
-                ordersArray = data;
-            } else if (data?.orders && Array.isArray(data.orders)) {
-                ordersArray = data.orders;
-            }
+            const ordersArray = response.data;
             ordersArray.sort(
                 (a, b) =>
                     new Date(b.createdAt).getTime() -
@@ -205,7 +182,7 @@ function ManageOrders() {
         return map;
     }, [orders]);
 
-    const handleStatusUpdate = async (newStatus: string) => {
+    const handleStatusUpdate = async (newStatus: Order["status"]) => {
         if (!selectedOrder) return;
         setStatusUpdateLoading(true);
         setStatusUpdateError(null);
@@ -362,9 +339,12 @@ function ManageOrders() {
                             Order Management
                         </span>
                     </div>
-                    <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-gray-900 leading-tight">
-                        Manage <span className="text-[#ff9900]">Orders</span>
-                    </h1>
+                    <div className="flex items-center gap-3">
+                        <DashboardBackButton />
+                        <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-gray-900 leading-tight">
+                            Manage <span className="text-[#ff9900]">Orders</span>
+                        </h1>
+                    </div>
                     <p className="text-lg text-gray-600 mt-2 max-w-2xl">
                         View and manage all customer orders in one place.
                     </p>
@@ -926,7 +906,8 @@ function ManageOrders() {
                                                     setShowStatusModal(true);
                                                     setTempNewStatus(null);
                                                 }}
-                                                className="px-5 py-2 bg-linear-to-r from-gray-900 to-black text-white font-semibold rounded-xl transition-all duration-300 hover:shadow-orange-500/20 hover:shadow-lg text-sm cursor-pointer"
+                                                disabled={!isOrderStatusEditable(order) || getNextOrderStatuses(order.status).length === 0}
+                                                className="px-5 py-2 bg-linear-to-r from-gray-900 to-black text-white font-semibold rounded-xl transition-all duration-300 hover:shadow-orange-500/20 hover:shadow-lg text-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                                             >
                                                 Update Status
                                             </button>
@@ -1138,7 +1119,8 @@ function ManageOrders() {
                                         setShowStatusModal(true);
                                         setTempNewStatus(null);
                                     }}
-                                    className="px-6 py-2.5 bg-linear-to-r from-gray-900 to-black text-white font-semibold rounded-xl hover:shadow-orange-500/20 hover:shadow-lg transition cursor-pointer"
+                                    disabled={!isOrderStatusEditable(selectedOrder) || getNextOrderStatuses(selectedOrder.status).length === 0}
+                                    className="px-6 py-2.5 bg-linear-to-r from-gray-900 to-black text-white font-semibold rounded-xl hover:shadow-orange-500/20 hover:shadow-lg transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
                                     Update Status
                                 </button>
@@ -1210,14 +1192,7 @@ function ManageOrders() {
                                         Select New Status
                                     </label>
                                     <div className="space-y-1.5">
-                                        {[
-                                            "pending",
-                                            "accepted",
-                                            "preparing",
-                                            "ready",
-                                            "served",
-                                            "cancelled",
-                                        ].map((status) => (
+                                        {getNextOrderStatuses(selectedOrder.status).map((status) => (
                                             <button
                                                 key={status}
                                                 onClick={() =>
@@ -1261,6 +1236,16 @@ function ManageOrders() {
                                             </button>
                                         ))}
                                     </div>
+                                    {!isOrderStatusEditable(selectedOrder) && (
+                                        <p className="mt-3 text-sm text-amber-700">
+                                            Status changes are locked 24 hours after the order is created.
+                                        </p>
+                                    )}
+                                    {isOrderStatusEditable(selectedOrder) && getNextOrderStatuses(selectedOrder.status).length === 0 && (
+                                        <p className="mt-3 text-sm text-gray-600">
+                                            This order is already in a final status.
+                                        </p>
+                                    )}
                                 </div>
 
                                 {statusUpdateLoading && (

@@ -5,6 +5,7 @@ import {
   TrendingDown,
   TrendingUp,
 } from 'lucide-react';
+import DashboardBackButton from './DashboardBackButton';
 import { getAllOrders } from '../../api/manageOrder';
 import {
   exportRevenueExcel,
@@ -129,8 +130,8 @@ const RestaurantDashboard: React.FC = () => {
         return createdAt >= previousMonthStart && createdAt < currentMonthStart;
       });
       const yesterdayOrders = orders.filter((order) => new Date(order.createdAt ?? 0).toDateString() === yesterdayKey);
-      const todayServedOrders = todayOrders.filter((order) => order.status === 'served');
-      const yesterdayServedOrders = yesterdayOrders.filter((order) => order.status === 'served');
+      const todayServedOrders = todayOrders.filter((order) => order.status === 'served' && order.payment?.[0]?.status === 'paid');
+      const yesterdayServedOrders = yesterdayOrders.filter((order) => order.status === 'served' && order.payment?.[0]?.status === 'paid');
       const todayTotal = todayServedOrders.reduce((sum, order) => sum + Number(order.totalAmount ?? 0), 0);
       const yesterdayTotal = yesterdayServedOrders.reduce((sum, order) => sum + Number(order.totalAmount ?? 0), 0);
       const monthlyOrderStats = new Map<string, {
@@ -152,7 +153,9 @@ const RestaurantDashboard: React.FC = () => {
         current.totalOrders += 1;
         if (order.status === 'served') {
           current.servedOrders += 1;
-          current.revenue += Number(order.totalAmount ?? 0);
+          if (order.payment?.[0]?.status === 'paid') {
+            current.revenue += Number(order.totalAmount ?? 0);
+          }
         }
         if (order.status === 'cancelled') {
           current.cancelledOrders += 1;
@@ -165,7 +168,9 @@ const RestaurantDashboard: React.FC = () => {
           const name = item.nameAtOrder || 'Unnamed item';
           const current = itemMap.get(name) ?? { name, quantity: 0, revenue: 0 };
           current.quantity += Number(item.quantity ?? 0);
-          current.revenue += Number(item.priceAtOrder ?? 0) * Number(item.quantity ?? 0);
+          if (order.payment?.[0]?.status === 'paid') {
+            current.revenue += Number(item.priceAtOrder ?? 0) * Number(item.quantity ?? 0);
+          }
           itemMap.set(name, current);
         });
       });
@@ -283,12 +288,15 @@ const RestaurantDashboard: React.FC = () => {
         <div className="mx-auto max-w-6xl">
           {/* ─── Header ───────────────────────────────────────────── */}
           <header className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div>
-              <h1 className="text-2xl font-bold text-slate-900">Dashboard</h1>
-              <p className="text-sm text-slate-500">Real‑time revenue &amp; order overview</p>
-              {lastUpdated && (
-                <p className="mt-1 text-xs text-slate-400">Updated {lastUpdated.toLocaleTimeString()}</p>
-              )}
+            <div className="flex items-center gap-3">
+              <DashboardBackButton />
+              <div>
+                <h1 className="text-2xl font-bold text-slate-900">Dashboard</h1>
+                <p className="text-sm text-slate-500">Real‑time revenue &amp; order overview</p>
+                {lastUpdated && (
+                  <p className="mt-1 text-xs text-slate-400">Updated {lastUpdated.toLocaleTimeString()}</p>
+                )}
+              </div>
             </div>
             <div className="flex gap-2">
               <button

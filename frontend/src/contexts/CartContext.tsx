@@ -1,39 +1,7 @@
-import React, { createContext, useContext, useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useAuth } from "./useAuth";
 import * as cartAPI from "../../api/cart";
-
-type AuthUser = {
-  _id?: string;
-  id?: string;
-  email?: string;
-} | null;
-
-export type CartItem = {
-  id: string;
-  name: string;
-  price: number;
-  qty: number;
-  image?: string;
-};
-
-type CartContextType = {
-  items: CartItem[];
-  addItem: (item: Omit<CartItem, "qty">, qty?: number) => void;
-  removeItem: (id: string) => void;
-  updateQty: (id: string, qty: number) => void;
-  clearCart: () => void;
-  itemCount: number;
-  subtotal: number;
-  gst: number;
-  serviceCharge: number;
-  total: number;
-  isOpen: boolean;
-  open: () => void;
-  close: () => void;
-  toggle: () => void;
-};
-
-const CartContext = createContext<CartContextType | undefined>(undefined);
+import { CartContext, type CartItem } from "./cartState";
 
 const STORAGE_KEY = "rlp_cart";
 const GST_RATE = 0.05;
@@ -46,7 +14,7 @@ const normalizeStorageId = (id: string) =>
     .toLowerCase()
     .replace(/[^a-z0-9_-]+/g, "_");
 
-const getCartStorageKey = (user: AuthUser) => {
+const getCartStorageKey = (user: { _id?: string; id?: string; email?: string } | null) => {
   if (!user) return STORAGE_KEY;
   const id = user._id ?? user.id ?? user.email ?? null;
   if (!id) return STORAGE_KEY;
@@ -56,6 +24,24 @@ const getCartStorageKey = (user: AuthUser) => {
 export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, isAuthenticated } = useAuth();
   const storageKey = getCartStorageKey(user);
+  return (
+    <CartStateProvider
+      key={storageKey}
+      storageKey={storageKey}
+      user={user}
+      isAuthenticated={isAuthenticated}
+    >
+      {children}
+    </CartStateProvider>
+  );
+};
+
+const CartStateProvider: React.FC<{
+  children: React.ReactNode;
+  storageKey: string;
+  user: { _id?: string; id?: string; email?: string } | null;
+  isAuthenticated: boolean;
+}> = ({ children, storageKey, user, isAuthenticated }) => {
   const [items, setItems] = useState<CartItem[]>(() => {
     try {
       const raw = localStorage.getItem(storageKey);
@@ -127,25 +113,6 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => clearTimeout(timeoutId);
   }, [items, isAuthenticated, user, storageKey]);
 
-  // Clear cart on logout
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    if (!user) {
-      hydratedStorageKeyRef.current = null;
-      setItems([]);
-      return;
-    }
-
-    // Load from local storage when user logs in
-    try {
-      const raw = localStorage.getItem(storageKey);
-      const parsed = raw ? (JSON.parse(raw) as CartItem[]) : [];
-      setItems(parsed);
-    } catch {
-      setItems([]);
-    }
-  }, [user, storageKey]);
-
   const addItem = (item: Omit<CartItem, "qty">, qty = 1) => {
     setItems((prev) => {
       const found = prev.find((p) => p.id === item.id);
@@ -191,13 +158,6 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
       {children}
     </CartContext.Provider>
   );
-};
-
-// eslint-disable-next-line react-refresh/only-exports-components
-export const useCart = () => {
-  const ctx = useContext(CartContext);
-  if (!ctx) throw new Error("useCart must be used within CartProvider");
-  return ctx;
 };
 
 export default CartProvider;

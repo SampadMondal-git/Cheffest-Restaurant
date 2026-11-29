@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { getAllItems } from "../../api/manageItems"; // adjust path if needed
 import { getReviewsByItemId, postReview } from "../../api/review"; // adjust path
@@ -17,8 +17,9 @@ import {
     CupSoda,
     IceCream,
 } from "lucide-react";
-import { useCart } from "../../src/contexts/CartContext";
+import { useCart } from "../../src/contexts/useCart";
 import Loader from "../global/loader";
+import { getOptimizedCloudinaryUrl } from "../../utils/cloudinaryImage";
 
 // ----- Types -----
 type Item = {
@@ -105,8 +106,14 @@ const ReviewsSection = ({
     }, [itemId]);
 
     useEffect(() => {
-        fetchReviews();
-    }, [fetchReviews]);
+        void getReviewsByItemId(itemId)
+            .then((response) => {
+                const data = response?.data ?? response ?? [];
+                setReviews(Array.isArray(data) ? data : []);
+            })
+            .catch(() => setError("Could not load reviews."))
+            .finally(() => setReviewsLoading(false));
+    }, [itemId]);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -199,6 +206,9 @@ function Menu() {
     const [items, setItems] = useState<Item[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const [activePopularIndex, setActivePopularIndex] = useState(0);
+    const [popularDirection, setPopularDirection] = useState<"next" | "previous">("next");
+    const popularTouchStart = useRef<{ x: number; y: number } | null>(null);
 
     // Detail modal state
     const [selectedItem, setSelectedItem] = useState<Item | null>(null);
@@ -238,6 +248,18 @@ function Menu() {
     const popularItems = [...items]
         .sort((a, b) => (b.averageRating ?? 0) - (a.averageRating ?? 0))
         .slice(0, 3);
+    const popularItemCount = popularItems.length;
+
+    useEffect(() => {
+        if (popularItemCount < 2) return;
+
+        const timeout = window.setTimeout(() => {
+            setPopularDirection("next");
+            setActivePopularIndex((index) => (index + 1) % popularItemCount);
+        }, 5000);
+
+        return () => window.clearTimeout(timeout);
+    }, [activePopularIndex, popularItemCount]);
 
     // Open detail modal
     const openDetailModal = (item: Item) => {
@@ -271,48 +293,81 @@ function Menu() {
     };
 
     // ----- Render a single dish card -----
-    const renderDishCard = (item: Item) => {
+    const renderDishCard = (item: Item, animationClass = "") => {
+        const dietType = item.type?.toLowerCase();
+        const isAvailable = item.isAvailable !== false;
         const imageUrl =
-            item.images?.[0]?.secure_url ||
-            "https://via.placeholder.com/400x300?text=No+Image"; // fallback
+            (item.images?.[0]?.secure_url
+                ? getOptimizedCloudinaryUrl(item.images[0].secure_url, 600)
+                : "https://via.placeholder.com/400x300?text=No+Image");
 
         return (
-            <div
-                key={item._id}
-                className="bg-white w-full rounded-xl shadow-md overflow-hidden hover:shadow-xl transition"
-            >
-                <img
-                    src={imageUrl}
-                    alt={item.name}
-                    loading="lazy"
-                    decoding="async"
-                    className="w-full h-64 sm:h-72 md:h-74 object-cover cursor-pointer"
-                    onClick={() => openDetailModal(item)}
-                />
-                <div className="px-4 py-4 border-t">
-                    <div className="flex justify-between items-center mb-2">
-                        <h3 className="font-semibold text-base sm:text-lg">{item.name}</h3>
-                        <span className="text-[#ff9900] font-bold">&#8377; {item.price}</span>
-                    </div>
-                    <p className="text-sm text-gray-600 mb-3 line-clamp-2">
-                        {item.description || "Delicious menu item with fresh ingredients."}
-                    </p>
-                    <div className="flex flex-wrap justify-between items-center mt-2 gap-2">
-                        <div className="flex items-center gap-2 text-sm text-gray-700">
-                            {item.type && (
-                                <span className="rounded-full border border-[#ff9900] px-2 py-1 text-xs uppercase">
-                                    {item.type}
-                                </span>
-                            )}
-                            <StarRating rating={item.averageRating ?? 0} size={14} />
-                            <span className="font-semibold">{(item.averageRating ?? 0).toFixed(1)}</span>
-                        </div>
-                        <button
+            <div key={item._id} className={`group w-full text-left ${animationClass}`}>
+                <div className="overflow-hidden rounded-xl bg-white shadow-md">
+                    <div className="relative">
+                        <img
+                            src={imageUrl}
+                            alt={item.name}
+                            loading="lazy"
+                            decoding="async"
+                            className="h-64 w-full cursor-pointer object-cover sm:h-72 md:h-74"
                             onClick={() => openDetailModal(item)}
-                            className="bg-[#ff9900] text-white text-sm font-semibold px-4 py-2 rounded-md cursor-pointer hover:bg-[#ff8800]"
-                        >
-                            View details
-                        </button>
+                        />
+                        {dietType === "veg" && (
+                            <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border-2 border-green-500 bg-white px-3 py-1.5 text-xs font-bold text-green-700 shadow-sm">
+                                <span className="flex size-4 items-center justify-center rounded-sm border-2 border-green-600">
+                                    <span className="size-1.5 rounded-full bg-green-600" />
+                                </span>
+                                Veg
+                            </span>
+                        )}
+                        {dietType === "non-veg" && (
+                            <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border-2 border-red-500 bg-white px-3 py-1.5 text-xs font-bold text-red-700 shadow-sm">
+                                <Drumstick size={13} />
+                                Non-Veg
+                            </span>
+                        )}
+                        <div className="absolute bottom-3 right-3 flex gap-2 opacity-100 transition-opacity duration-200 md:pointer-events-none md:opacity-0 md:group-hover:pointer-events-auto md:group-hover:opacity-100">
+                            <button
+                                type="button"
+                                onClick={() => openDetailModal(item)}
+                                aria-label={`View ${item.name} details`}
+                                className="flex size-8 items-center justify-center rounded-full bg-white text-indigo-950 shadow-md hover:bg-gray-50 cursor-pointer"
+                            >
+                                <Eye size={16} />
+                            </button>
+                            {isAvailable && (
+                                <button
+                                    type="button"
+                                    onClick={() => addItem({
+                                        id: item._id,
+                                        name: item.name,
+                                        price: item.price,
+                                        image: item.images?.[0]?.secure_url,
+                                    })}
+                                    aria-label={`Add ${item.name} to cart`}
+                                    className="flex size-8 items-center justify-center rounded-full bg-[#ff9900] text-white shadow-md hover:bg-[#ff8800] cursor-pointer"
+                                >
+                                    <ShoppingCart size={16} />
+                                </button>
+                            )}
+                        </div>
+                    </div>
+
+                    <div className="px-4 py-4">
+                        <h3 className="mb-2 font-semibold text-lg text-indigo-950 sm:text-xl">{item.name}</h3>
+                        <p className="line-clamp-2 text-sm text-gray-600">
+                            {item.description || "Delicious menu item with fresh ingredients."}
+                        </p>
+                        <div className="mt-3 flex items-center justify-between gap-3">
+                            <div className="flex items-center gap-2">
+                                <StarRating rating={item.averageRating ?? 0} size={16} />
+                                <span className="font-semibold text-indigo-950">
+                                    {(item.averageRating ?? 0).toFixed(1)}
+                                </span>
+                            </div>
+                            <span className="font-bold text-[#ff9900]">&#8377; {item.price}</span>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -354,9 +409,52 @@ function Menu() {
                     quibusdam ipsum illo suscipit.
                 </p>
 
-                <div className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8 px-2 sm:px-4 md:px-8 lg:px-24 py-8 sm:py-12">
+                <div
+                    className="w-full px-2 py-8 sm:hidden"
+                    role="region"
+                    aria-label="Popular dishes"
+                    aria-roledescription="carousel"
+                    style={{ touchAction: "pan-y" }}
+                    onTouchStart={(event) => {
+                        const touch = event.touches[0];
+                        if (touch) {
+                            popularTouchStart.current = { x: touch.clientX, y: touch.clientY };
+                        }
+                    }}
+                    onTouchEnd={(event) => {
+                        const start = popularTouchStart.current;
+                        const touch = event.changedTouches[0];
+                        popularTouchStart.current = null;
+
+                        if (!start || !touch || popularItems.length < 2) return;
+
+                        const deltaX = touch.clientX - start.x;
+                        const deltaY = touch.clientY - start.y;
+                        if (Math.abs(deltaX) < 45 || Math.abs(deltaX) <= Math.abs(deltaY)) return;
+
+                        const direction = deltaX < 0 ? "next" : "previous";
+                        setPopularDirection(direction);
+                        setActivePopularIndex((index) =>
+                            (index + (direction === "next" ? 1 : -1) + popularItems.length) % popularItems.length
+                        );
+                    }}
+                    onTouchCancel={() => {
+                        popularTouchStart.current = null;
+                    }}
+                >
                     {popularItems.length > 0 ? (
-                        popularItems.map(renderDishCard)
+                        renderDishCard(
+                            popularItems[activePopularIndex % popularItems.length],
+                            `popular-dish-enter-${popularDirection}`
+                        )
+                    ) : (
+                        <p className="text-gray-600">No dishes available yet.</p>
+                    )}
+                </div>
+
+                <div className="hidden w-full grid-cols-2 gap-6 px-2 py-8 sm:grid sm:gap-8 sm:px-4 md:px-8 md:py-12 lg:grid-cols-3 lg:px-24">
+                    {popularItems.length > 0 ? (
+                        popularItems.map((item) => renderDishCard(item))
                     ) : (
                         <p className="text-gray-600 col-span-full">No dishes available yet.</p>
                     )}
@@ -381,20 +479,20 @@ function Menu() {
                         onClick={(e) => e.stopPropagation()}
                     >
                         {/* Header */}
-                        <div className="sticky top-0 bg-white z-10 p-3 sm:p-4 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2">
-                            <div className="flex items-center gap-2 sm:gap-3">
+                        <div className="sticky top-0 bg-white z-10 p-3 sm:p-4 border-b border-gray-100 grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 sm:flex sm:flex-wrap sm:justify-between">
+                            <div className="flex min-w-0 items-center gap-2 sm:gap-3">
                                 <Eye size={18} className="text-[#ff9900] sm:size-5 md:size-5.5" />
-                                <div>
-                                    <h2 className="text-base sm:text-lg md:text-xl font-semibold text-gray-900">
+                                <div className="min-w-0">
+                                    <h2 className="truncate text-base sm:text-lg md:text-xl font-semibold text-gray-900">
                                         {selectedItem.name}
                                     </h2>
-                                    <div className="text-[10px] sm:text-xs text-gray-500 mt-0.5">
+                                    <div className="truncate text-xs sm:text-xs text-gray-500 mt-0.5">
                                         {selectedItem.category?.replace("-", " ")}
                                     </div>
                                 </div>
                             </div>
-                            <div className="flex items-center gap-2 sm:gap-3">
-                                <div className="inline-flex items-center gap-1 sm:gap-2 bg-amber-50 text-[#ff8800] px-2 sm:px-3 py-1 rounded-full text-xs sm:text-sm">
+                            <div className="contents sm:flex sm:items-center sm:gap-2 md:gap-3">
+                                <div className="inline-flex shrink-0 items-center gap-1 sm:gap-2 bg-amber-50 text-[#ff8800] px-2 sm:px-3 py-1 rounded-full text-xs sm:text-sm">
                                     <Star size={12} className="sm:size-3.5 md:size-3.5" fill="none" stroke="#ff9900" />
                                     <span className="font-semibold">
                                         {(selectedItem.averageRating ?? 0).toFixed(1)}
@@ -407,7 +505,8 @@ function Menu() {
                                 </div>
                                 <button
                                     onClick={closeDetailModal}
-                                    className="p-1 sm:p-2 rounded-full hover:bg-gray-100 transition-colors cursor-pointer"
+                                    aria-label="Close dish details"
+                                    className="flex size-9 shrink-0 items-center justify-center rounded-full hover:bg-gray-100 transition-colors cursor-pointer sm:size-auto sm:p-2"
                                 >
                                     <X size={18} className="sm:size-5 md:size-5" />
                                 </button>
@@ -420,7 +519,7 @@ function Menu() {
                                 <div className="rounded-xl overflow-hidden bg-gray-100">
                                     {selectedItem.images.length > 0 ? (
                                         <img
-                                            src={selectedItem.images[selectedImageIndex]?.secure_url}
+                                            src={getOptimizedCloudinaryUrl(selectedItem.images[selectedImageIndex]?.secure_url, 1200)}
                                             alt={selectedItem.name}
                                             className="w-full h-64 sm:h-72 md:h-80 object-cover"
                                         />
@@ -442,7 +541,7 @@ function Menu() {
                                                     }`}
                                             >
                                                 <img
-                                                    src={img.secure_url}
+                                                    src={getOptimizedCloudinaryUrl(img.secure_url, 160)}
                                                     alt={`${selectedItem.name}-${idx}`}
                                                     className="w-full h-full object-cover"
                                                 />
@@ -524,7 +623,11 @@ function Menu() {
                                 <div className="mb-6">
                                     <button
                                         onClick={() => {
-                                            try { addItem({ id: selectedItem._id, name: selectedItem.name, price: selectedItem.price, image: selectedItem.images?.[0]?.secure_url }); } catch {}
+                                            try {
+                                                addItem({ id: selectedItem._id, name: selectedItem.name, price: selectedItem.price, image: selectedItem.images?.[0]?.secure_url });
+                                            } catch {
+                                                // Close the details panel even if the cart rejects the item.
+                                            }
                                             closeDetailModal();
                                         }}
                                         className="flex items-center gap-2 px-4 sm:px-6 py-2 bg-[#ff9900] hover:bg-[#ff8800] text-white font-semibold rounded-lg shadow-md transition cursor-pointer text-sm sm:text-base"
@@ -556,7 +659,7 @@ function Menu() {
                                                     <div className="aspect-video bg-gray-100">
                                                         {rel.images.length > 0 ? (
                                                             <img
-                                                                src={rel.images[0].secure_url}
+                                                                src={getOptimizedCloudinaryUrl(rel.images[0].secure_url, 500)}
                                                                 alt={rel.name}
                                                                 className="w-full h-full object-cover"
                                                             />

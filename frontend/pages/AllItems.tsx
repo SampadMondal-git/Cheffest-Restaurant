@@ -5,8 +5,6 @@ import {
   Search,
   IndianRupee,
   Star,
-  Leaf,
-  Drumstick,
   CircleCheck,
   CircleOff,
   ShoppingCart,
@@ -18,8 +16,9 @@ import {
   Send,
   MessageSquare,
 } from "lucide-react";
-import { useCart } from "../src/contexts/CartContext";
+import { useCart } from "../src/contexts/useCart";
 import Loader from "../components/global/loader";
+import { getOptimizedCloudinaryUrl } from "../utils/cloudinaryImage";
 
 /* -------------------- Types -------------------- */
 type ItemImage = {
@@ -55,6 +54,26 @@ type Item = {
 
 const CATEGORIES = ["starter", "main-course", "dessert", "drink"] as const;
 type Category = (typeof CATEGORIES)[number];
+
+const DietaryIcon = ({ type, size }: { type: "veg" | "non-veg"; size: number }) => (
+  <svg aria-hidden="true" viewBox="0 0 16 16" width={size} height={size} className="shrink-0">
+    <rect
+      x="1"
+      y="1"
+      width="14"
+      height="14"
+      rx="2"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1"
+    />
+    {type === "veg" ? (
+      <circle cx="8" cy="8" r="3" fill="currentColor" />
+    ) : (
+      <path d="M8 4 12 12H4L8 4Z" fill="currentColor" />
+    )}
+  </svg>
+);
 
 /* ------------------ Filter Dropdown ------------------ */
 interface SelectOption {
@@ -171,16 +190,25 @@ const ReviewsSection = ({
   const [newRating, setNewRating] = useState(0);
   const [newComment, setNewComment] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const requestIdRef = useRef(0);
 
   const fetchReviews = useCallback(async () => {
+    const requestId = ++requestIdRef.current;
     try {
       setReviewsLoading(true);
       const res = await getReviewsByItemId(itemId);
-      setReviews(res.data || []);
+      if (requestId === requestIdRef.current) {
+        setReviews(res.data || []);
+        setError(null);
+      }
     } catch {
-      setError("Could not load reviews.");
+      if (requestId === requestIdRef.current) {
+        setError("Could not load reviews.");
+      }
     } finally {
-      setReviewsLoading(false);
+      if (requestId === requestIdRef.current) {
+        setReviewsLoading(false);
+      }
     }
   }, [itemId]);
 
@@ -397,7 +425,7 @@ function OurMenu() {
       >
         {item.images.length > 0 ? (
           <img
-            src={item.images[0].secure_url}
+            src={getOptimizedCloudinaryUrl(item.images[0].secure_url, 600)}
             alt={item.name}
               loading="lazy"
               decoding="async"
@@ -417,9 +445,9 @@ function OurMenu() {
                 }`}
             >
               {item.type === "non-veg" ? (
-                <><Drumstick size={12} /> Non-Veg</>
+                  <><DietaryIcon type="non-veg" size={12} /> Non-Veg</>
               ) : item.type === "veg" ? (
-                <><Leaf size={12} /> Veg</>
+                  <><DietaryIcon type="veg" size={12} /> Veg</>
               ) : item.category === "drink" ? (
                 <><CupSoda size={12} /> Drink</>
               ) : (
@@ -442,7 +470,7 @@ function OurMenu() {
           )}
         </div>
         <div
-          className="absolute bottom-3 left-3 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+          className="absolute bottom-3 left-3 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity cursor-pointer"
           onClick={(e) => {
             e.stopPropagation();
             setSelectedItem(item);
@@ -453,7 +481,7 @@ function OurMenu() {
             <Eye size={16} className="text-gray-600" />
           </div>
         </div>
-        <div className="absolute bottom-3 right-3 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+        <div className="absolute bottom-3 right-3 flex gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
           <button
             onClick={(e) => {
               e.stopPropagation();
@@ -583,7 +611,7 @@ function OurMenu() {
             : "bg-white text-green-700 border border-green-200 hover:bg-green-50"
             }`}
         >
-          <Leaf size={14} /> Veg
+          <DietaryIcon type="veg" size={14} /> Veg
         </button>
         <button
           onClick={() => setDietFilter("non-veg")}
@@ -592,7 +620,7 @@ function OurMenu() {
             : "bg-white text-red-700 border border-red-200 hover:bg-red-50"
             }`}
         >
-          <Drumstick size={14} /> Non-Veg
+          <DietaryIcon type="non-veg" size={14} /> Non-Veg
         </button>
       </div>
 
@@ -635,7 +663,7 @@ function OurMenu() {
                 {group.veg.length > 0 && (
                   <div className="mb-8">
                     <h3 className="text-lg font-semibold text-green-700 flex items-center gap-2 mb-4">
-                      <Leaf size={18} /> Veg
+                      <DietaryIcon type="veg" size={18} /> Veg
                     </h3>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                       {group.veg.map((item) => (
@@ -647,7 +675,7 @@ function OurMenu() {
                 {group.nonVeg.length > 0 && (
                   <div>
                     <h3 className="text-lg font-semibold text-red-700 flex items-center gap-2 mb-4">
-                      <Drumstick size={18} /> Non-Veg
+                      <DietaryIcon type="non-veg" size={18} /> Non-Veg
                     </h3>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                       {group.nonVeg.map((item) => (
@@ -702,7 +730,7 @@ function OurMenu() {
                 <div className="rounded-xl overflow-hidden bg-gray-100">
                   {selectedItem.images.length > 0 ? (
                     <img
-                      src={selectedItem.images[selectedImageIndex]?.secure_url}
+                      src={getOptimizedCloudinaryUrl(selectedItem.images[selectedImageIndex]?.secure_url, 1200)}
                       alt={selectedItem.name}
                       className="w-full h-80 object-cover"
                     />
@@ -720,7 +748,7 @@ function OurMenu() {
                         className={`h-16 rounded-lg overflow-hidden border-2 transition ${selectedImageIndex === idx ? "border-[#ff9900]" : "border-transparent hover:border-gray-200"
                           }`}
                       >
-                        <img src={img.secure_url} alt={`${selectedItem.name}-${idx}`} className="w-full h-full object-cover" />
+                        <img src={getOptimizedCloudinaryUrl(img.secure_url, 160)} alt={`${selectedItem.name}-${idx}`} className="w-full h-full object-cover" />
                       </button>
                     ))}
                   </div>
@@ -740,9 +768,9 @@ function OurMenu() {
                           }`}
                       >
                         {selectedItem.type === "non-veg" ? (
-                          <><Drumstick size={14} /> Non-Veg</>
+                        <><DietaryIcon type="non-veg" size={14} /> Non-Veg</>
                         ) : selectedItem.type === "veg" ? (
-                          <><Leaf size={14} /> Veg</>
+                        <><DietaryIcon type="veg" size={14} /> Veg</>
                         ) : selectedItem.category === "drink" ? (
                           <><CupSoda size={14} /> Drink</>
                         ) : (

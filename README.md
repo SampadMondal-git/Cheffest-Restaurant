@@ -1,146 +1,78 @@
-# Restaurant Landing Page
+# Cheffest Restaurant
 
-> A full-stack restaurant experience for discovering dishes, reserving a table, placing orders, and running the day-to-day operation behind the scenes.
+A full-stack restaurant platform for online discovery, menu ordering, table reservations, customer accounts, and front-of-house operations.
 
-<p align="center">
-  <strong>Beautiful on the table. Practical behind the counter.</strong>
-</p>
+## Highlights
 
-<p align="center">
-  <a href="#quick-start">Quick start</a> &nbsp; | &nbsp;
-  <a href="#features">Features</a> &nbsp; | &nbsp;
-  <a href="#architecture">Architecture</a> &nbsp; | &nbsp;
-  <a href="#api-surface">API surface</a>
-</p>
-
-<p align="center">
-  <img src="https://img.shields.io/badge/React-19-20232A?logo=react&logoColor=61DAFB" alt="React 19" />
-  <img src="https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white" alt="TypeScript" />
-  <img src="https://img.shields.io/badge/Vite-7-646CFF?logo=vite&logoColor=white" alt="Vite" />
-  <img src="https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white" alt="Express" />
-  <img src="https://img.shields.io/badge/MongoDB-Mongoose-47A248?logo=mongodb&logoColor=white" alt="MongoDB" />
-</p>
-
----
-
-## The idea
-
-This is more than a restaurant landing page. It is a connected dining workspace:
-
-- **Guests** can browse the menu, filter dishes, read reviews, reserve tables, contact the restaurant, and place orders.
-- **Authenticated customers** can manage their profile, review their orders, and view reservations.
-- **Staff and administrators** get focused dashboards for items, orders, reservations, users, messages, and revenue.
-- **The API** keeps authentication, role checks, rate limiting, uploads, email, and persistence in one server application.
-
-The interface uses a warm food-first visual language, responsive layouts, lazy-loaded screens, optimistic updates, and lightweight loading states that keep the experience moving while data arrives.
-
-## Features
-
-### Guest experience
-
-- Responsive home, about, menu, contact, and reservation pages
-- Complete dish catalogue at `/our-menu`
-- Search by dish name and tags
-- Filter by category and dietary type
-- Dish detail modal with images, availability, ratings, and reviews
-- Add-to-cart flow with a persistent cart context
-- Reservation and contact forms
-- Password recovery and reset flow
-
-### Customer experience
-
-- Signup, login, logout, and token restoration
-- Profile view and profile updates
-- Cart and order creation
-- Order history and order confirmation
-- Reservation history and reservation details
-- Review submission for menu items
-- Feedback and contact messaging
-
-### Operations workspace
-
-- Admin dashboard overview
-- Menu item creation, editing, deletion, availability management, and image uploads
-- Order management for kitchen and cashier workflows
-- Reservation management
-- User management
-- Revenue dashboard and analytics
-- Head chef and cashier-specific screens
-- Role-aware access control enforced by the API
-
-### Performance and resilience
-
-- Route-level lazy loading with React `Suspense`
-- Shared item request caching to avoid duplicate menu requests
-- Cache invalidation after item mutations
-- Lean, field-selected item queries on the server
-- Lazy-loaded menu images with asynchronous decoding
-- Skeleton loading for the full menu instead of a blocking blank state
-- API rate limiting for general, auth, review, and feedback traffic
-- JWT accepted through an authorization header or secure cookie
+- Responsive restaurant website for menu, about, contact, reservation, and testimonial experiences
+- Searchable menu with category and dietary filters, item details, ratings, reviews, and availability
+- Persistent cart, authenticated checkout, order history, and order status/cancellation workflows
+- Live table availability for 12 tables, 60-minute reservation slots, and automatic table assignments
+- Reservation confirmation emails and password-reset email templates
+- Customer profiles, reservations, order confirmation, feedback, and review flows
+- Role-aware staff dashboards for admins, head chefs, cashiers, and managers
+- Menu, order, reservation, user, contact, and feedback management
+- Revenue overview, payment breakdown, tax summary, daily performance, best-day analysis, and PDF/XLSX exports
 
 ## Tech stack
 
-| Layer | Technology | Purpose |
-| --- | --- | --- |
-| Client | React 19 + TypeScript | Component-based application UI |
-| Build | Vite 7 | Development server and production bundling |
-| Styling | Tailwind CSS 4 + CSS | Responsive visual system |
-| Icons | Lucide React | Consistent interface icons |
-| Client routing | React Router 7 | Public, customer, and staff routes |
-| HTTP | Axios | API requests and auth headers |
-| Server | Express 5 | REST API and middleware pipeline |
-| Database | MongoDB + Mongoose | Users, items, orders, reservations, and reviews |
-| Authentication | JWT + bcrypt | Session identity and password security |
-| Media | Cloudinary | Menu image storage and delivery |
-| Email | Nodemailer | Password recovery and transactional mail |
-| Uploads | Multer | Multipart image handling |
+| Area | Technology |
+| --- | --- |
+| Frontend | React 19, TypeScript, Vite 7, Tailwind CSS 4 |
+| Routing and HTTP | React Router 7, Axios |
+| UI | Lucide React, component CSS |
+| Backend | Node.js ES modules, Express 5 |
+| Database | MongoDB, Mongoose |
+| Authentication | JWT, bcrypt, HTTP-only cookies |
+| Media | Cloudinary, Multer |
+| Email | Nodemailer |
+| Reports | PDFKit, ExcelJS |
+| Testing | Node.js built-in test runner |
 
-## Project structure
+## Repository structure
 
 ```text
 .
-├── backend/
-│   ├── config/          Environment and Cloudinary configuration
-│   ├── controllers/     Request handlers and business workflows
-│   ├── db/              MongoDB connection
-│   ├── middleware/      Auth, role, upload, and rate-limit middleware
-│   ├── model/           Mongoose schemas
-│   ├── routes/          REST route modules
-│   ├── services/        Email and revenue services
-│   ├── templates/       Email templates
-│   └── server.js        Express application entry point
 ├── frontend/
-│   ├── api/             Axios services for each API domain
-│   ├── components/      Shared UI and feature components
-│   ├── pages/           Route-level screens
-│   ├── public/           Public static files
-│   ├── src/
-│   │   ├── contexts/    Auth, cart, and confirmation state
-│   │   ├── assets/      Images and visual assets
-│   │   └── App.tsx      Router and application providers
-│   └── vite.config.ts   Vite and Tailwind configuration
+│   ├── api/               API clients
+│   ├── components/        Shared and feature UI
+│   ├── pages/             Route-level screens
+│   ├── public/            Static assets
+│   └── src/
+│       ├── App.tsx        Providers and route definitions
+│       ├── contexts/      Auth, cart, and confirmation state
+│       └── assets/        Images and visual assets
+├── backend/
+│   ├── config/            Environment and Cloudinary setup
+│   ├── controllers/       Request and business workflows
+│   ├── db/                MongoDB connection
+│   ├── middleware/        JWT, roles, uploads, and rate limits
+│   ├── model/             Mongoose models
+│   ├── routes/            Express route modules
+│   ├── services/          Revenue and status logic
+│   ├── templates/         Transactional email HTML
+│   └── utils/             Tokens and order-number helpers
 └── README.md
 ```
 
 ## Requirements
 
-- Node.js 20 or newer recommended
-- npm 10 or newer recommended
-- A MongoDB database or MongoDB Atlas cluster
-- A Cloudinary account for menu images
-- SMTP credentials for password-reset email
+- Node.js 20 or newer
+- npm 10 or newer
+- MongoDB or MongoDB Atlas
+- Cloudinary account for menu image uploads
+- SMTP credentials for password reset and reservation emails
 
-## Quick start
+## Local setup
 
 ### 1. Install dependencies
-
-Open two terminals from the repository root:
 
 ```bash
 cd backend
 npm install
 ```
+
+In a second terminal:
 
 ```bash
 cd frontend
@@ -156,8 +88,8 @@ PORT=5000
 NODE_ENV=development
 FRONTEND_URL=http://localhost:5173
 
-MONGO_DB_URI=mongodb+srv://<username>:<password>@<cluster>/<database>
-JWT_SECRET_KEY=replace-with-a-long-random-secret
+MONGO_DB_URI=mongodb+srv://username:password@cluster/database
+JWT_SECRET_KEY=use-a-long-random-secret
 
 CLOUDINARY_CLOUD_NAME=your-cloud-name
 CLOUDINARY_API_KEY=your-api-key
@@ -165,10 +97,10 @@ CLOUDINARY_API_SECRET=your-api-secret
 
 EMAIL_USER=you@example.com
 EMAIL_PASS=your-smtp-password
-WEBSITE_NAME=Your Restaurant
+WEBSITE_NAME=Cheffest
 ```
 
-Never commit this file. The server loads it automatically from `backend/.env`.
+Never commit credentials or environment files.
 
 ### 3. Configure the frontend
 
@@ -178,110 +110,169 @@ Create `frontend/.env`:
 VITE_API_URL=http://localhost:5000
 ```
 
-`VITE_API_URL` is used as the Axios base URL for every client request.
+Do not put secrets in `VITE_*` variables because Vite exposes them to browser code.
 
-### 4. Start the applications
+### 4. Start both applications
 
-Terminal 1, API server:
+Backend:
 
 ```bash
 cd backend
 npm start
 ```
 
-The API runs on `http://localhost:5000` by default.
-
-Terminal 2, web application:
+Frontend:
 
 ```bash
 cd frontend
 npm run dev
 ```
 
-Vite prints the local URL, usually `http://localhost:5173`.
+- API: `http://localhost:5000`
+- Web app: `http://localhost:5173`
+- Health check: `http://localhost:5000/health`
 
 ## Available scripts
 
 ### Frontend
 
 ```bash
-npm run dev       # Start Vite in development mode
-npm run build     # Type-check and create the production bundle
-npm run lint      # Run ESLint
-npm run preview   # Preview the production bundle locally
+npm run dev
+npm run build
+npm run lint
+npm run preview
 ```
 
 ### Backend
 
 ```bash
-npm start         # Start the Express server
-npm test          # Run Node's test runner
+npm start
+npm test
 ```
 
-## API surface
+Run one backend test file with:
 
-The server mounts these route groups from `backend/server.js`:
-
-| Base path | Responsibility |
-| --- | --- |
-| `/signup`, `/login`, `/logout` | Authentication and account recovery |
-| `/items` | Public menu reads and protected item management |
-| `/reviews` | Item reviews and review moderation |
-| `/feedback` | Customer feedback |
-| `/reservation` | Table reservations |
-| `/order` | Cart checkout and order workflows |
-| `/user` | User administration and user details |
-| `/contact` | Contact messages |
-| `/cart` | Cart persistence |
-| `/revenue` | Revenue and dashboard analytics |
-
-The public menu read endpoint is:
-
-```text
-GET /items/get-all-items
+```bash
+node --test services/revenue.service.test.js
 ```
 
-The frontend sends credentials with requests and attaches a stored JWT as a bearer token when one is available. The backend also supports the `jwt` cookie for protected requests.
+## Frontend routes
 
-## Main frontend routes
+### Public
 
-| Route | Screen |
+| Route | Feature |
 | --- | --- |
-| `/` | Home |
-| `/about` | Restaurant story and facilities |
-| `/menu` | Featured menu experience |
-| `/our-menu` | Full searchable menu |
-| `/reservation` | Reservation form |
+| `/` | Restaurant home |
+| `/about` | About and restaurant story |
+| `/menu` | Featured menu |
+| `/our-menu` | Searchable menu and item reviews |
+| `/reservation` | Live table reservation |
 | `/contact` | Contact form |
-| `/signup` | Account creation |
-| `/login` | Sign in |
-| `/profile` | Customer profile |
-| `/orders` | Customer orders |
-| `/reservations` | Customer reservations |
-| `/dashboard` | Admin dashboard |
+| `/signup` | Account registration |
+| `/login` | Login |
+| `/forgot-password` | Password reset request |
+| `/reset-password/:token` | Password reset |
+
+### Customer
+
+| Route | Feature |
+| --- | --- |
+| `/profile` | View and update profile |
+| `/orders` | Order history |
+| `/reservations` | Reservation history |
+| `/reservations/:id` | Reservation details |
+| `/order-confirmation` | Order confirmation |
+| `/booking-confirmation` | Reservation confirmation |
+| `/feedback-confirmation` | Feedback confirmation |
+
+### Staff and administration
+
+| Route | Feature |
+| --- | --- |
+| `/dashboard` | Admin overview |
 | `/manage-items` | Menu management |
 | `/manage-orders` | Order management |
 | `/manage-reservations` | Reservation management |
-| `/users` | User management |
-| `/messages` | Contact and feedback messages |
-| `/revenue-dashboard` | Revenue analytics |
-| `/cashier-dashboard` | Cashier workspace |
-| `/headchef-dashboard` | Head chef workspace |
+| `/manage-communications` | Contact and feedback management |
+| `/users` | User administration |
+| `/revenue-dashboard` | Revenue analytics and exports |
+| `/cashier-dashboard` | Cashier workflow |
+| `/headchef-dashboard` | Head-chef workflow |
+
+Unknown paths render the application error page.
+
+## API
+
+The Express server mounts these route domains:
+
+| Base path | Responsibilities |
+| --- | --- |
+| `/signup`, `/login`, `/logout` | Account authentication |
+| `/forgot-password`, `/reset-password/:token`, `/validate-token/:token` | Password recovery |
+| `/user-details`, `/update-user-details` | Current customer profile |
+| `/items` | Public menu and protected item management |
+| `/reviews` | Item reviews and deletion |
+| `/cart` | Authenticated cart storage |
+| `/order` | Checkout, history, status, cancellation, and payment |
+| `/reservation` | Availability, booking, history, and reservation management |
+| `/feedback` | Feedback submission, testimonials, moderation |
+| `/contact` | Contact submission and message management |
+| `/user` | Admin user management |
+| `/revenue` | Revenue metrics, summaries, trends, and exports |
+
+Protected requests can use:
+
+```http
+Authorization: Bearer <jwt>
+```
+
+or the `jwt` HTTP cookie created during authentication. The backend verifies every protected request and applies role or admin middleware where needed.
+
+### Reservation availability
+
+`GET /reservation/availability` provides table availability for a date and time. Reservations use a 60-minute duration across 12 tables. Party sizes are matched to table capacity combinations of 2, 4, and 6 seats.
 
 ## Authentication and roles
 
-The application supports public guests, authenticated customers, and staff roles. The backend normalizes cashier access from a staff user's `position` field and protects sensitive routes with JWT and role middleware.
+The application supports guest browsing and authenticated customers. Administrative routes are limited by JWT and role middleware.
 
-When testing protected flows locally:
+Operational roles include:
 
-1. Create an account from `/signup`.
-2. Use the login page to establish a session.
-3. Seed or promote staff accounts directly in the database when testing dashboards.
-4. Keep production secrets and privileged account creation outside the client application.
+- `customer`
+- `admin`
+- `manager`
+- `staff`
+- `head-chef`
+- `cashier`
 
-## Testing and verification
+Do not treat frontend route visibility as authorization. The API remains the security boundary.
 
-Run the frontend checks before opening a pull request:
+## Security and rate limiting
+
+The backend enables CORS for local development and `FRONTEND_URL`, cookie parsing, JSON and form parsing, and IP-based rate limiting.
+
+- General API limit: 300 read requests or 100 write requests per 15 minutes
+- Authentication limit: 5 attempts per 15 minutes
+- Forgot-password limit: 3 requests per hour
+- Password-reset limit: 5 attempts per hour
+- Contact limit: 5 submissions per hour
+- Feedback limit: 10 submissions per hour
+- Review limit: 10 requests per hour
+- Reservation limit: 5 submissions or updates per hour
+- Order creation limit: 20 requests per 15 minutes
+
+Use HTTPS and secure, unique credentials in production.
+
+## Testing
+
+Backend tests cover revenue calculations, reservation availability, order status behavior, and optional JWT handling.
+
+```bash
+cd backend
+npm test
+```
+
+Before a pull request, also run:
 
 ```bash
 cd frontend
@@ -289,67 +280,40 @@ npm run lint
 npm run build
 ```
 
-Run backend tests with:
-
-```bash
-cd backend
-npm test
-```
-
-The current backend test suite includes revenue service coverage. API integration tests can be added around authentication, menu management, orders, and reservations as those contracts evolve.
-
-## Deployment notes
+## Deployment
 
 ### Frontend
 
-The frontend is Vercel-ready through `frontend/vercel.json`, which rewrites application paths to `index.html` for client-side routing.
+Set:
 
-Build it with:
+```env
+VITE_API_URL=https://api.example.com
+```
+
+The production build is Vercel-ready with `frontend/vercel.json`, which rewrites routes to `index.html` for React Router.
 
 ```bash
 cd frontend
 npm run build
 ```
 
-Set this production environment variable in the hosting provider:
-
-```env
-VITE_API_URL=https://your-api-domain.example.com
-```
-
 ### Backend
 
-Deploy the `backend` directory as a Node.js service and set all variables from the backend configuration section. Make sure:
+Deploy the `backend` directory as a Node.js service with `NODE_ENV=production` and the environment variables listed above.
 
-- `FRONTEND_URL` exactly matches the deployed frontend origin.
-- MongoDB Network Access allows the server to connect.
-- Cloudinary credentials are present before item uploads are used.
-- `NODE_ENV=production` is set so secure auth cookies are enabled.
-- HTTPS is enabled in production.
+- Set `FRONTEND_URL` to the exact deployed frontend origin.
+- Allow the server through MongoDB Network Access.
+- Keep Cloudinary and SMTP credentials in the hosting secret manager.
+- Deploy behind HTTPS so authentication cookies work securely.
 
-## Contribution guide
+## Documentation
 
-1. Create a focused branch for the change.
-2. Keep API services, route components, and shared contexts in their existing domains.
-3. Update this README when routes, environment variables, or setup steps change.
-4. Run frontend lint/build and backend tests before committing.
-5. Avoid committing `.env` files, build output, credentials, or uploaded media.
+- [Frontend guide](./frontend/README.md)
+- [Backend API guide](./backend/README.md)
 
-## Security checklist
+## Author
 
-- Use a long, unique `JWT_SECRET_KEY`.
-- Keep MongoDB, Cloudinary, SMTP, and JWT credentials server-side.
-- Restrict `FRONTEND_URL` to trusted origins in production.
-- Review role middleware whenever a new dashboard route is added.
-- Keep rate limits enabled for authentication and user-generated content endpoints.
-- Rotate credentials immediately if an environment file is exposed.
+- **Sampad Mondal**
+- GitHub: [SampadMondal-git](https://github.com/SampadMondal-git)
 
-## License
-
-This project currently uses the backend package's ISC license metadata. Add a dedicated repository license file before distributing the project publicly.
-
----
-
-<p align="center">
-  Built for a restaurant that wants its front of house and back of house to feel like one place.
-</p>
+Copyright © 2026 Sampad Mondal. All rights reserved unless a repository license states otherwise.

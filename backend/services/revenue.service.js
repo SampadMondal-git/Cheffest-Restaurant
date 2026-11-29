@@ -125,12 +125,16 @@ function getPrimaryPaymentMethod(order) {
   return normalizePaymentMethod(method);
 }
 
-function isCompletedOrder(order) {
+function isServedOrder(order) {
   return order.status === "served";
 }
 
+function isRevenueOrder(order) {
+  return isServedOrder(order) && order.payment?.[0]?.status === "paid";
+}
+
 function getRevenueAmount(order) {
-  return isCompletedOrder(order) ? Number(order.totalAmount || 0) : 0;
+  return isRevenueOrder(order) ? Number(order.totalAmount || 0) : 0;
 }
 
 function getTaxAmount(order) {
@@ -422,7 +426,7 @@ function buildTrendSeries(orders, range, customStartDate, customEndDate) {
 
 function buildPaymentBreakdown(orders) {
   const paymentMap = new Map();
-  const filteredOrders = orders.filter((order) => isCompletedOrder(order));
+  const filteredOrders = orders.filter((order) => isRevenueOrder(order));
 
   filteredOrders.forEach((order) => {
     const paymentMethod = getPrimaryPaymentMethod(order);
@@ -445,7 +449,7 @@ function buildPaymentBreakdown(orders) {
 }
 
 function buildTaxSummary(orders) {
-  const completedOrders = orders.filter((order) => isCompletedOrder(order));
+  const completedOrders = orders.filter((order) => isRevenueOrder(order));
   const subtotal = completedOrders.reduce((sum, order) => sum + getSubtotal(order), 0);
   const totalTaxCollected = completedOrders.reduce((sum, order) => sum + getTaxAmount(order), 0);
   const finalRevenue = completedOrders.reduce((sum, order) => sum + getRevenueAmount(order), 0);
@@ -460,7 +464,7 @@ function buildTaxSummary(orders) {
 }
 
 function buildBestPerformingDays(orders) {
-  const completedOrders = orders.filter((order) => isCompletedOrder(order));
+  const completedOrders = orders.filter((order) => isRevenueOrder(order));
   const grouped = new Map();
 
   completedOrders.forEach((order) => {
@@ -481,7 +485,7 @@ function buildBestPerformingDays(orders) {
 }
 
 function buildDailyRevenueRows(orders, page = 1, limit = 8) {
-  const completedOrders = orders.filter((order) => isCompletedOrder(order));
+  const completedOrders = orders.filter((order) => isRevenueOrder(order));
   const grouped = new Map();
 
   completedOrders.forEach((order) => {
@@ -575,14 +579,18 @@ export function buildMonthlyRevenueRows(orders, filters = {}) {
       orders: 0,
       tax: 0,
       servedOrders: 0,
+      revenueOrders: 0,
       cancelledOrders: 0,
     };
 
     current.orders += 1;
-    if (isCompletedOrder(order)) {
+    if (isServedOrder(order)) {
+      current.servedOrders += 1;
+    }
+    if (isRevenueOrder(order)) {
       current.revenue += getRevenueAmount(order);
       current.tax += getTaxAmount(order);
-      current.servedOrders += 1;
+      current.revenueOrders += 1;
     }
     if (order.status === "cancelled") {
       current.cancelledOrders += 1;
@@ -611,7 +619,7 @@ export function buildMonthlyRevenueRows(orders, filters = {}) {
         cancelledOrders: monthData.cancelledOrders,
         totalTaxCollected: monthData.tax,
         averageDailyRevenue: monthData.revenue / daysInPeriod,
-        averageOrderValue: monthData.servedOrders ? monthData.revenue / monthData.servedOrders : 0,
+        averageOrderValue: monthData.revenueOrders ? monthData.revenue / monthData.revenueOrders : 0,
       };
     });
 }
@@ -634,7 +642,7 @@ export function buildRevenueDashboardData(orders, filters = {}) {
   const highestRevenueDay = bestPerformingDays.highest;
 
   const dayMap = new Map();
-  filteredOrders.filter((order) => isCompletedOrder(order)).forEach((order) => {
+  filteredOrders.filter((order) => isRevenueOrder(order)).forEach((order) => {
     const date = toDateKey(startOfDay(toDate(order.createdAt)) || new Date());
     const current = dayMap.get(date) || { date, revenue: 0, orders: 0 };
     current.revenue += getRevenueAmount(order);

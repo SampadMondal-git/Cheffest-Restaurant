@@ -20,6 +20,7 @@
     "exceljs": "^4.1.0",
     "express": "^5.2.1",
     "express-rate-limit": "^8.5.2",
+    "geoip-lite": "^2.0.3",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^7.4.2",
     "mongodb": "^7.1.0",

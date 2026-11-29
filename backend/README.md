@@ -45,13 +45,14 @@ backend/
 │   └── database.js         MongoDB connection with retry handling
 ├── middleware/
 │   ├── isAdmin.middleware.js
+│   ├── optionalVerifyJWT.middleware.js
 │   ├── rateLimit.middleware.js
 │   ├── role.middleware.js
 │   ├── upload.middleware.js
 │   └── verifyJWT.middleware.js
 ├── model/                  Mongoose schemas
 ├── routes/                 Express route modules
-├── services/               Email and revenue services
+├── services/               Email, revenue, order, and reservation services
 ├── templates/              Transactional email templates
 ├── utils/                  Token and order-number helpers
 ├── server.js               Application entry point
@@ -64,7 +65,7 @@ backend/
 - npm 10 or newer recommended
 - MongoDB or MongoDB Atlas
 - Cloudinary account for menu images
-- SMTP credentials for password reset email
+- SMTP credentials for password-reset and reservation-confirmation emails
 
 ## Local setup
 
@@ -102,10 +103,11 @@ Start the API:
 npm start
 ```
 
-The server listens on `http://localhost:5000` unless `PORT` is changed. Its health-style root response is available at:
+The server listens on `http://localhost:5000` unless `PORT` is changed. It exposes health and root responses:
 
 ```text
 GET /
+GET /health
 ```
 
 ## Scripts
@@ -115,11 +117,7 @@ npm start    # Start the API with Node
 npm test     # Run Node's built-in test runner
 ```
 
-For development with automatic restarts, use the repository's installed `nodemon` workflow if available:
-
-```bash
-npx nodemon ./server.js
-```
+For development with automatic restarts, install a watcher tool locally or use an IDE/terminal process manager.
 
 ## API route groups
 
@@ -132,10 +130,12 @@ The application mounts these route domains in `server.js`:
 | `/logout` | End the current session |
 | `/forgot-password` | Send a password reset email |
 | `/reset-password/:token` | Set a new password |
+| `/validate-token/:token` | Validate a password-reset token |
+| `/user-details`, `/update-user-details` | Read or update the current user |
 | `/items` | Read and manage menu items |
 | `/reviews` | Create and manage item reviews |
 | `/feedback` | Receive customer feedback |
-| `/reservation` | Create and manage table reservations |
+| `/reservation` | Check table availability and manage reservations |
 | `/order` | Create and manage orders |
 | `/user` | User details and administration |
 | `/contact` | Contact messages |
@@ -146,9 +146,13 @@ The application mounts these route domains in `server.js`:
 
 ```text
 GET    /items/get-all-items
+GET    /reservation/availability
+GET    /health
 POST   /signup
 POST   /login
 POST   /logout
+POST   /forgot-password
+POST   /reset-password/:token
 GET    /user-details
 POST   /reservation/...
 POST   /order/...
@@ -174,9 +178,11 @@ The frontend sends credentials with Axios requests and also attaches a stored be
 The role middleware supports the application’s operational roles, including:
 
 - `guest`
-- regular authenticated users
+- regular authenticated users (`customer`)
 - `admin`
 - `staff`
+- `manager`
+- `head-chef`
 - `cashier`, normalized from a staff member whose position is `cashier`
 
 Use `verifyJWT` for identity-protected routes and the role middleware for permission-sensitive routes. Do not rely on frontend route hiding as an authorization boundary.
@@ -211,7 +217,7 @@ Menu creation and updates accept multipart image uploads. The upload middleware 
 
 ### Email
 
-Password recovery uses Nodemailer with `EMAIL_USER` and `EMAIL_PASS`. `WEBSITE_NAME` is used in the sender label and email templates.
+Password recovery and reservation confirmation use Nodemailer with `EMAIL_USER` and `EMAIL_PASS`. `WEBSITE_NAME` is used in sender labels and email templates.
 
 ## Testing
 
@@ -221,11 +227,16 @@ Run the test suite from this directory:
 npm test
 ```
 
-Run a single test file:
+Run individual test files:
 
 ```bash
 node --test services/revenue.service.test.js
+node --test services/orderStatus.test.js
+node --test services/reservationAvailability.test.js
+node --test middleware/optionalVerifyJWT.middleware.test.js
 ```
+
+Reservations use a 60-minute slot duration across 12 tables. Availability and party-size checks are implemented in `services/reservationAvailability.js`.
 
 Before submitting backend changes, verify:
 
@@ -250,3 +261,10 @@ Before submitting backend changes, verify:
 
 - [Full project README](../README.md)
 - [Frontend README](../frontend/README.md)
+
+## Author
+
+- **Sampad Mondal**
+- GitHub: [SampadMondal-git](https://github.com/SampadMondal-git)
+
+Copyright © 2026 Sampad Mondal. All rights reserved unless a repository license states otherwise.

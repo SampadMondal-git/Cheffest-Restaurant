@@ -1,4 +1,5 @@
 import Contact from "../model/contact.model.js";
+import mongoose from "mongoose";
 import validator from "validator";
 
 export const postContact = async (req, res) => {
@@ -63,10 +64,71 @@ export const postContact = async (req, res) => {
 
 export const getAllContacts = async (req, res) => {
     try {
-        const contacts = await Contact.find().sort({ createdAt: -1 });
-        res.status(200).json({ data: contacts });
+        const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+        const limit = Math.min(50, Math.max(1, Number.parseInt(req.query.limit, 10) || 20));
+        const status = req.query.status || "all";
+
+        if (!["all", "new", "in-progress", "resolved"].includes(status)) {
+            return res.status(400).json({ message: "Invalid communication status" });
+        }
+
+        const filter = status === "all"
+            ? {}
+            : status === "new"
+                ? { $or: [{ status: "new" }, { status: { $exists: false } }] }
+                : { status };
+
+        const [contacts, total] = await Promise.all([
+            Contact.find(filter).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit),
+            Contact.countDocuments(filter),
+        ]);
+
+        res.status(200).json({
+            data: contacts,
+            pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+        });
     } catch (error) {
         console.error("Error fetching contacts:", error);
         res.status(500).json({ message: error.message });
+    }
+};
+
+export const updateContactStatus = async (req, res) => {
+    try {
+        const { status } = req.body;
+        if (!mongoose.isValidObjectId(req.params.id)) {
+            return res.status(400).json({ message: "Invalid contact ID" });
+        }
+        if (!["new", "in-progress", "resolved"].includes(status)) {
+            return res.status(400).json({ message: "Invalid communication status" });
+        }
+
+        const contact = await Contact.findByIdAndUpdate(
+            req.params.id,
+            { status },
+            { new: true, runValidators: true }
+        );
+        if (!contact) return res.status(404).json({ message: "Contact not found" });
+
+        return res.status(200).json({ data: contact });
+    } catch (error) {
+        console.error("Error updating contact status:", error);
+        return res.status(500).json({ message: "Internal server error" });
+    }
+};
+
+export const deleteContact = async (req, res) => {
+    try {
+        if (!mongoose.isValidObjectId(req.params.id)) {
+            return res.status(400).json({ message: "Invalid contact ID" });
+        }
+
+        const contact = await Contact.findByIdAndDelete(req.params.id);
+        if (!contact) return res.status(404).json({ message: "Contact not found" });
+
+        return res.status(200).json({ message: "Contact deleted successfully" });
+    } catch (error) {
+        console.error("Error deleting contact:", error);
+        return res.status(500).json({ message: "Internal server error" });
     }
 };

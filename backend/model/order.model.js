@@ -16,6 +16,12 @@ const orderModel = new mongoose.Schema({
         type: Number,
         required: true,
     },
+    specialInstructions: {
+        type: String,
+        trim: true,
+        maxlength: 500,
+        default: "",
+    },
     items: [{
         item: {
             type: mongoose.Schema.Types.ObjectId,

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import sendFeedback from "../../api/feedback";
+import { sendFeedback, sendMessage } from "../../api/feedback";
 import { useConfirmation } from "../../src/contexts/useConfirmation";
 
 function ContactForm() {
@@ -20,21 +20,31 @@ function ContactForm() {
         message: ""
     }
     const [form, setForm] = useState<Form>(initialForm)
+    const [submissionType, setSubmissionType] = useState<"message" | "feedback">("feedback")
+    const [isSubmitting, setIsSubmitting] = useState(false)
+    const [submitError, setSubmitError] = useState("")
 
     const { setType } = useConfirmation();
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        setIsSubmitting(true);
+        setSubmitError("");
 
         try {
-            const response = await sendFeedback(form);
-
-            console.log(response);
+            if (submissionType === "feedback") {
+                await sendFeedback(form);
+            } else {
+                await sendMessage(form);
+            }
 
             setForm(initialForm);
             setType("feedback");
         } catch (error) {
             console.error(error);
+            setSubmitError("We couldn't send your submission. Please try again.");
+        } finally {
+            setIsSubmitting(false);
         }
     };
 
@@ -60,12 +70,34 @@ function ContactForm() {
                     </div>
 
                     <h1 className="mt-5 text-center text-2xl font-bold sm:text-2xl lg:text-3xl">
-                        We Value Your Feedback
+                        {submissionType === "feedback" ? "We Value Your Feedback" : "Send Us a Message"}
                     </h1>
                 </div>
 
                 <div className="w-full">
                     <form className="grid grid-cols-1 gap-4 sm:grid-cols-2" onSubmit={handleSubmit}>
+                        <fieldset className="flex gap-2 sm:col-span-2" aria-label="Submission type">
+                            {(["message", "feedback"] as const).map((type) => (
+                                <label
+                                    key={type}
+                                    className={`flex-1 cursor-pointer rounded-md border px-4 py-3 font-medium capitalize transition ${
+                                        submissionType === type
+                                            ? "border-[#ff9900] bg-white text-[#ff8800]"
+                                            : "border-gray-300 bg-orange-50 text-gray-700 hover:border-orange-300"
+                                    }`}
+                                >
+                                    <input
+                                        type="radio"
+                                        name="submissionType"
+                                        value={type}
+                                        checked={submissionType === type}
+                                        onChange={() => setSubmissionType(type)}
+                                        className="sr-only"
+                                    />
+                                    {type}
+                                </label>
+                            ))}
+                        </fieldset>
                         <input
                             type="text"
                             placeholder="Name"
@@ -93,6 +125,7 @@ function ContactForm() {
                             value={form.subject}
                             className="border border-gray-300 rounded-md px-4 py-3 focus:outline-none focus:ring-2 focus:ring-orange-400"
                             onChange={(e) => setForm({ ...form, subject: e.target.value })}
+                            required={submissionType === "feedback"}
                         />
 
                         <input
@@ -116,10 +149,16 @@ function ContactForm() {
 
                         <button
                             type="submit"
-                            className="mt-4 bg-[#ff9900] text-white font-semibold py-3 rounded-md hover:bg-[#ff8800] transition cursor-pointer sm:col-span-2"
+                            disabled={isSubmitting}
+                            className="mt-4 bg-[#ff9900] text-white font-semibold py-3 rounded-md hover:bg-[#ff8800] transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 sm:col-span-2"
                         >
-                            Submit Feedback
+                            {isSubmitting ? "Sending..." : submissionType === "feedback" ? "Submit Feedback" : "Send Message"}
                         </button>
+                        {submitError && (
+                            <p role="alert" className="text-sm text-red-600 sm:col-span-2">
+                                {submitError}
+                            </p>
+                        )}
                     </form>
                 </div>
             </div>

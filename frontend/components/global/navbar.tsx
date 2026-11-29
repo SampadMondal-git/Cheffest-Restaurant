@@ -2,7 +2,7 @@ import { NavLink, useNavigate } from "react-router-dom";
 import logo from "../../src/assets/logo.png";
 import UserDropdown from "../user/user";
 import { ShoppingCart, Home, Info, Utensils, Calendar, Phone, type LucideIcon } from "lucide-react";
-import { useCart } from "../../src/contexts/CartContext";
+import { useCart } from "../../src/contexts/useCart";
 import { useAuth } from "../../src/contexts/useAuth";
 
 type NavItem = {
@@ -62,7 +62,7 @@ function MobileTopBar() {
 
 function MobileBottomNav({ links }: { links: NavItem[] }) {
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-50 border-t border-white/10 bg-black/95 shadow-[0_-8px_30px_rgba(0,0,0,0.25)] backdrop-blur-xl md:hidden">
+    <div className="fixed bottom-0 left-0 right-0 z-50 border-t border-white/10 bg-black shadow-[0_-8px_30px_rgba(0,0,0,0.25)] md:hidden">
       <div className="mx-auto flex max-w-7xl items-center justify-around px-2 py-1.5">
         {links.map((link) => {
           const Icon = link.icon;
@@ -158,7 +158,7 @@ function Navbar() {
 
   return (
     <>
-      <nav className="sticky top-0 z-50 border-b border-white/10 bg-black/95 shadow-[0_8px_30px_rgba(0,0,0,0.25)] backdrop-blur-xl">
+      <nav className="sticky top-0 z-50 border-b border-white/10 bg-black shadow-[0_8px_30px_rgba(0,0,0,0.25)] md:bg-black/95 md:backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-2.5 sm:px-6 lg:px-8">
           <NavLink to="/" className="hidden md:block">
             <img src={logo} alt="Logo" className="h-16 cursor-pointer sm:h-20" />

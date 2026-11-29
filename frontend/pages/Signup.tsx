@@ -1,6 +1,8 @@
 import { Link, useNavigate } from "react-router-dom";
 import { useState, useEffect, useCallback } from "react";
+import { Eye, EyeOff } from "lucide-react";
 import { useAuth } from "../src/contexts/useAuth";
+import { isAxiosError } from "axios";
 
 const Signup = () => {
   const [name, setName] = useState("");
@@ -8,6 +10,8 @@ const Signup = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Toast animation states
@@ -20,24 +24,25 @@ const Signup = () => {
   // Dismiss toast
   const dismissToast = useCallback(() => {
     setError(null);
+    setToastActive(false);
   }, []);
+
+  const showErrorToast = (message: string) => {
+    setError(message);
+    setShowToast(true);
+    requestAnimationFrame(() => setToastActive(true));
+  };
 
   // Manage toast visibility & auto-dismiss
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
 
     if (error) {
-      setShowToast(true);
-      requestAnimationFrame(() => {
-        setToastActive(true);
-      });
-
       // Auto-dismiss after 3 seconds
       timer = setTimeout(() => {
         dismissToast();
       }, 3000);
     } else {
-      setToastActive(false);
       timer = setTimeout(() => {
         setShowToast(false);
       }, 300); // match transition duration
@@ -51,7 +56,7 @@ const Signup = () => {
     setError(null);
 
     if (password.trim() !== confirmPassword.trim()) {
-      setError("Passwords do not match");
+      showErrorToast("Passwords do not match");
       return;
     }
 
@@ -63,12 +68,12 @@ const Signup = () => {
       setPassword("");
       setConfirmPassword("");
       navigate("/");
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error(error);
-      setError(
-        error?.response?.data?.message ||
-          "Signup failed. Please check your details and try again."
-      );
+      const message = isAxiosError<{ message?: string }>(error)
+        ? error.response?.data?.message
+        : undefined;
+      showErrorToast(message || "Signup failed. Please check your details and try again.");
     }
   };
 
@@ -178,25 +183,47 @@ const Signup = () => {
               required
             />
 
-            <input
-              type="password"
-              placeholder="Password"
-              name="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full border border-gray-300 rounded-md px-4 py-3 focus:outline-none focus:ring-2 focus:ring-orange-400"
-              required
-            />
+            <div className="relative">
+              <input
+                type={showPassword ? "text" : "password"}
+                placeholder="Password"
+                name="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full border border-gray-300 rounded-md px-4 py-3 pr-12 focus:outline-none focus:ring-2 focus:ring-orange-400"
+                required
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((visible) => !visible)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                title={showPassword ? "Hide password" : "Show password"}
+                className="absolute inset-y-0 right-0 flex items-center px-4 text-gray-500 hover:text-gray-800 cursor-pointer"
+              >
+                {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+              </button>
+            </div>
 
-            <input
-              type="password"
-              placeholder="Confirm Password"
-              name="confirmPassword"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              className="w-full border border-gray-300 rounded-md px-4 py-3 focus:outline-none focus:ring-2 focus:ring-orange-400"
-              required
-            />
+            <div className="relative">
+              <input
+                type={showConfirmPassword ? "text" : "password"}
+                placeholder="Confirm Password"
+                name="confirmPassword"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                className="w-full border border-gray-300 rounded-md px-4 py-3 pr-12 focus:outline-none focus:ring-2 focus:ring-orange-400"
+                required
+              />
+              <button
+                type="button"
+                onClick={() => setShowConfirmPassword((visible) => !visible)}
+                aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
+                title={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
+                className="absolute inset-y-0 right-0 flex items-center px-4 text-gray-500 hover:text-gray-800 cursor-pointer"
+              >
+                {showConfirmPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+              </button>
+            </div>
 
             <button
               type="submit"

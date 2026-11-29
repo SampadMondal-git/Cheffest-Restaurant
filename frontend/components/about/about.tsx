@@ -1,4 +1,4 @@
-import restaurant from '../../src/assets/resturant-image/restaurant-image.jpg';
+import restaurant from '../../src/assets/restaurant-image/restaurant-image.jpg';
 
 function About({ year }: { year: number }) {
     return (

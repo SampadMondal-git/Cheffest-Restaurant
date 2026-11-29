@@ -15,13 +15,7 @@ import cartRoute from './routes/cart.routes.js'
 import revenueRoute from './routes/revenue.routes.js'
 
 import connectDB from './db/database.js'
-import {
-    generalLimiter,
-    authLimiter,
-    forgotPasswordLimiter,
-    feedbackLimiter,
-    reviewLimiter
-} from './middleware/rateLimit.middleware.js'
+import { generalLimiter } from './middleware/rateLimit.middleware.js'
 
 import dns from "node:dns";
 dns.setServers(["8.8.8.8", "1.1.1.1"]);
@@ -29,6 +23,8 @@ dns.setServers(["8.8.8.8", "1.1.1.1"]);
 const PORT = process.env.PORT || 5000
 
 const app = express()
+const trustProxyHops = Number.parseInt(process.env.TRUST_PROXY_HOPS || '1', 10)
+app.set('trust proxy', Number.isInteger(trustProxyHops) && trustProxyHops > 0 ? trustProxyHops : 1)
 
 const allowedOrigins = [
     'http://localhost:5173',
@@ -58,8 +54,8 @@ app.use(generalLimiter)
 
 app.use('/', authRoute) // Auth base route
 app.use('/items', itemsRoute) // Items base route
-app.use('/reviews', reviewLimiter, postReview) // Reviews base route with stricter limit
-app.use('/feedback', feedbackLimiter, postFeedback) // Feedback base route with stricter limit
+app.use('/reviews', postReview) // Review routes; posting is limited in the route itself
+app.use('/feedback', postFeedback) // Feedback base route
 app.use('/reservation', bookReservation) // Reservation base route
 app.use('/order', orderRoute) // Order base route
 app.use('/user', manageUser) // User base route

@@ -28,6 +28,8 @@ import {
   IceCream,
 } from "lucide-react";
 import Loader from "../global/loader";
+import { getOptimizedCloudinaryUrl } from "../../utils/cloudinaryImage";
+import DashboardBackButton from "./DashboardBackButton";
 
 /* -------------------- Types -------------------- */
 type ItemImage = {
@@ -41,7 +43,7 @@ type Review = {
     _id: string;
     name: string;
     email: string;
-  };
+  } | null;
   rating: number;
   comment: string;
   createdAt: string;
@@ -218,6 +220,7 @@ function ManageItems() {
   const [reviews, setReviews] = useState<Review[]>([]);
   const [reviewsLoading, setReviewsLoading] = useState(false);
   const [reviewToDelete, setReviewToDelete] = useState<Review | null>(null);
+  const reviewRequestIdRef = useRef(0);
 
   // Ref to store the currently selected item's ID (used even after detail modal is closed)
   const selectedItemIdRef = useRef<string | null>(null);
@@ -402,29 +405,40 @@ function ManageItems() {
 
   /* ---- Open Detail Modal (now updates card immediately) ---- */
   const openDetailModal = async (item: Item) => {
+    const requestId = ++reviewRequestIdRef.current;
     setSelectedItem(item);
     selectedItemIdRef.current = item._id;
     setSelectedImageIndex(0);
     setReviewsLoading(true);
+    setReviews([]);
     try {
       const response = await getReviewsByItemId(item._id);
       const reviewsData = response.data || [];
-      setReviews(reviewsData);
+      if (requestId === reviewRequestIdRef.current && selectedItemIdRef.current === item._id) {
+        setReviews(reviewsData);
+      }
       // Immediately update the item's reviewCount in the global list
-      setItems((prev) =>
-        prev.map((i) =>
-          i._id === item._id ? { ...i, reviewCount: reviewsData.length } : i
-        )
-      );
+      if (requestId === reviewRequestIdRef.current) {
+        setItems((prev) =>
+          prev.map((i) =>
+            i._id === item._id ? { ...i, reviewCount: reviewsData.length } : i
+          )
+        );
+      }
     } catch (err) {
       console.error("Failed to fetch reviews", err);
-      setReviews([]);
+      if (requestId === reviewRequestIdRef.current) {
+        setReviews([]);
+      }
     } finally {
-      setReviewsLoading(false);
+      if (requestId === reviewRequestIdRef.current) {
+        setReviewsLoading(false);
+      }
     }
   };
 
   const closeDetailModal = () => {
+    reviewRequestIdRef.current += 1;
     setSelectedItem(null);
     selectedItemIdRef.current = null;
   };
@@ -477,7 +491,7 @@ function ManageItems() {
         <div className="relative aspect-video bg-gray-100 overflow-hidden">
           {item.images.length > 0 ? (
             <img
-              src={item.images[0].secure_url}
+              src={getOptimizedCloudinaryUrl(item.images[0].secure_url, 600)}
               alt={item.name}
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
             />
@@ -597,7 +611,10 @@ function ManageItems() {
       {/* Header */}
       <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-8">
         <div>
-          <h1 className="text-3xl font-bold text-gray-800 tracking-tight">Menu Items</h1>
+          <div className="flex items-center gap-3">
+            <DashboardBackButton />
+            <h1 className="text-3xl font-bold text-gray-800 tracking-tight">Menu Items</h1>
+          </div>
           <p className="text-gray-500 mt-1">Browse, manage & update your menu</p>
         </div>
         <div className="flex items-center gap-3 w-full md:w-auto">
@@ -961,7 +978,7 @@ function ManageItems() {
             <h3 className="text-lg font-bold text-gray-800 mb-2">Delete Review</h3>
             <p className="text-gray-600 mb-6">
               Are you sure you want to delete this review by{" "}
-              <span className="font-semibold text-gray-800">{reviewToDelete.user.name}</span>?
+              <span className="font-semibold text-gray-800">{reviewToDelete.user?.name ?? "Unknown user"}</span>?
               This action cannot be undone.
             </p>
             <div className="flex justify-end gap-3">
@@ -1025,7 +1042,7 @@ function ManageItems() {
                 <div className="rounded-xl overflow-hidden bg-gray-100">
                   {selectedItem.images.length > 0 ? (
                     <img
-                      src={selectedItem.images[selectedImageIndex]?.secure_url}
+                      src={getOptimizedCloudinaryUrl(selectedItem.images[selectedImageIndex]?.secure_url, 1200)}
                       alt={selectedItem.name}
                       className="w-full h-80 object-cover"
                     />
@@ -1044,7 +1061,7 @@ function ManageItems() {
                         onClick={() => setSelectedImageIndex(idx)}
                         className={`h-16 rounded-lg overflow-hidden border-2 transition ${selectedImageIndex === idx ? 'border-orange-500' : 'border-transparent hover:border-gray-200'}`}
                       >
-                        <img src={img.secure_url} alt={`${selectedItem.name}-${idx}`} className="w-full h-full object-cover" />
+                        <img src={getOptimizedCloudinaryUrl(img.secure_url, 160)} alt={`${selectedItem.name}-${idx}`} className="w-full h-full object-cover" />
                       </button>
                     ))}
                   </div>
@@ -1169,7 +1186,7 @@ function ManageItems() {
                               </button>
                             </div>
                           </div>
-                          {review.user.name && (
+                          {review.user?.name && (
                             <p className="text-xs text-gray-600 leading-relaxed">{review.user.name}</p>
                           )}
                           <div className="text-xs text-gray-400 mt-1">

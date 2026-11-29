@@ -1,4 +1,4 @@
-import image from '../../src/assets/resturant-image/restaurant-image.jpg';
+import image from '../../src/assets/restaurant-image/restaurant-image.jpg';
 
 function Story() {
     const establishedYear: number = 2017;

@@ -1,23 +1,31 @@
 import Review from "../model/review.model.js";
 import Item from "../model/item.model.js";
+import mongoose from "mongoose";
 
 export const postReview = async (req, res) => {
     try {
         const userId = req.user && req.user.userId;
-
         const { rating, comment } = req.body;
-
         const { itemId } = req.params;
 
-        if (!rating) {
+        if (!mongoose.isValidObjectId(itemId)) {
+            return res.status(400).json({ message: "Invalid item ID." });
+        }
+
+        const numericRating = Number(rating);
+        if (!Number.isInteger(numericRating) || numericRating < 1 || numericRating > 5) {
             return res.status(400).json({ message: "Rating is required and must be a number between 1 and 5." });
+        }
+
+        if (!await Item.exists({ _id: itemId })) {
+            return res.status(404).json({ message: "Item not found." });
         }
 
         const review = new Review({
             user: userId,
             item: itemId,
-            rating,
-            comment,
+            rating: numericRating,
+            comment: typeof comment === "string" ? comment.trim() : "",
         });
 
         await review.save();
@@ -34,7 +42,7 @@ export const postReview = async (req, res) => {
         });
 
         res.status(201).json({ message: "Review added", averageRating: average });
-    } catch {
+    } catch (error) {
         console.error("Post review error:", error);
         return res.status(500).json({ message: "Internal server error" });
     }
@@ -43,6 +51,10 @@ export const postReview = async (req, res) => {
 export const deleteReview = async (req, res) => {
     try {
         const { reviewId } = req.params;
+
+        if (!mongoose.isValidObjectId(reviewId)) {
+            return res.status(400).json({ message: "Invalid review ID." });
+        }
 
         const review = await Review.findById(reviewId);
 
@@ -91,9 +103,14 @@ export const getReviewsByItemId = async (req, res) => {
     try {
         const { itemId } = req.params;
 
+        if (!mongoose.isValidObjectId(itemId)) {
+            return res.status(400).json({ message: "Invalid item ID." });
+        }
+
         const reviews = await Review.find({ item: itemId })
             .populate("user", "name email")
-            .sort({ createdAt: -1 });
+            .sort({ createdAt: -1 })
+            .lean();
 
         res.status(200).json({ data: reviews });
     } catch (error) {

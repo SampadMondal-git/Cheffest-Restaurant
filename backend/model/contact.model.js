@@ -29,6 +29,11 @@ const contactModel = new mongoose.Schema({
         type: String,
         required: true,
     },
+    status: {
+        type: String,
+        enum: ["new", "in-progress", "resolved"],
+        default: "new",
+    },
 }, {
     timestamps: true,
 });

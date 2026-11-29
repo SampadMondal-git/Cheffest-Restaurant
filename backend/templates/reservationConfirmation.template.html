@@ -1,0 +1,96 @@
+<div style="margin:0; padding:0; background:#fff6ea; font-family:Arial, sans-serif; color:#24211d;">
+  <div style="display:none; max-height:0; overflow:hidden; opacity:0; color:transparent;">
+    Your table is booked. Here are the details for your visit.
+  </div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#fff6ea;">
+    <tr>
+      <td align="center" style="padding:32px 12px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px; background:#ffffff; border-radius:10px; overflow:hidden;">
+          <tr>
+            <td align="center" style="padding:34px 28px 8px;">
+              <div style="display:inline-block; padding:6px 14px; border-top:1px solid #ff9900; border-bottom:1px solid #ff9900; color:#ff9900; font-size:14px; font-weight:700; letter-spacing:6px;">CHEFFEST</div>
+            </td>
+          </tr>
+          <tr>
+            <td align="center" style="padding:18px 28px 0;">
+              <span style="display:inline-block; padding:7px 12px; border-radius:20px; background: #fff8ee; border:1px solid #f4e3cb;
+              color:#ff9900; font-size:11px; font-weight:700; letter-spacing:1px;">
+                BOOKING CONFIRMED
+              </span>
+            </td>
+          </tr>
+          <tr>
+            <td align="center" style="padding:16px 28px 0;">
+              <h1 style="margin:0; color:#000000; font-family:Arial, sans-serif; font-size:32px; line-height:1.2; font-weight:700;">
+                Reservation Confirmed
+              </h1>
+            </td>
+          </tr>
+          <tr>
+            <td align="center" style="padding:12px 36px 26px; color:#555; font-size:15px; line-height:1.6;">
+              Thank you, {{NAME}}. We look forward to welcoming you. Your reservation details are below.
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:0 28px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#fff8ee; border:1px solid #f4e3cb; border-radius:7px;">
+                <tr>
+                  <td width="50%" valign="top" style="padding:16px 18px; border-right:1px solid #f4e3cb;">
+                    <div style="padding-bottom:7px; color:#ff8800; font-size:11px; font-weight:700; letter-spacing:1.5px;">DATE</div>
+                    <div style="color:#ff9900; font-size:16px; line-height:1.4; font-weight:700;">{{DATE}}</div>
+                  </td>
+                  <td width="50%" valign="top" style="padding:16px 18px;">
+                    <div style="padding-bottom:7px; color:#ff8800; font-size:11px; font-weight:700; letter-spacing:1.5px;">TIME</div>
+                    <div style="color:#ff9900; font-size:16px; line-height:1.4; font-weight:700;">{{TIME}}</div>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:25px 28px 8px; color:#25221d; font-size:15px; font-weight:700;">
+              Reservation details
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:0 28px 22px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="font-size:14px; line-height:1.5;">
+                <tr>
+                  <td style="padding:10px 0; border-bottom:1px solid #eeeae4; color:#555;">Reservation ID</td>
+                  <td align="right" style="padding:10px 0; border-bottom:1px solid #eeeae4; color:#000000;">{{RESERVATION_ID}}</td>
+                </tr>
+                <tr>
+                  <td style="padding:10px 0; border-bottom:1px solid #eeeae4; color:#555;">Name</td>
+                  <td align="right" style="padding:10px 0; border-bottom:1px solid #eeeae4; color:#000000;">{{NAME}}</td>
+                </tr>
+                <tr>
+                  <td style="padding:10px 0; border-bottom:1px solid #eeeae4; color:#555;">Email</td>
+                  <td align="right" style="padding:10px 0; border-bottom:1px solid #eeeae4; color:#000000; word-break:break-word; text-decoration:none;
+                  pointer-events:none; cursor:default;">{{EMAIL}}</td>
+                </tr>
+                <tr>
+                  <td style="padding:10px 0; border-bottom:1px solid #eeeae4; color:#555;">Phone</td>
+                  <td align="right" style="padding:10px 0; border-bottom:1px solid #eeeae4; color:#000000;">{{PHONE}}</td>
+                </tr>
+                <tr>
+                  <td style="padding:10px 0; border-bottom:1px solid #eeeae4; color:#555;">Guests</td>
+                  <td align="right" style="padding:10px 0; border-bottom:1px solid #eeeae4; color:#000000;">{{PERSON}}</td>
+                </tr>
+                <tr>
+                  <td style="padding:10px 0; color:#555;">Table</td>
+                  <td align="right" style="padding:10px 0; color:#000000;">{{TABLE_NUMBER}}</td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td align="center" style="padding:15px 28px 28px; border-top:1px solid #f0ede7; color:#555; font-size:12px; line-height:1.6;">
+              A delightful dining experience awaits you at
+              <a href="https://cheffest-restaurant.vercel.app/" target="_blank" style="color:#ff9900; text-decoration:none;">Cheffest</a>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</div>

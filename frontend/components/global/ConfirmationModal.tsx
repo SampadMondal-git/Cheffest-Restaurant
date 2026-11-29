@@ -10,9 +10,7 @@ export default function ConfirmationModal() {
   const location = useLocation();
 
   useEffect(() => {
-    if (type !== "none") {
-      setType("none");
-    }
+    setType("none");
   }, [location.pathname, setType]);
 
   if (type === "none") return null;

@@ -4,22 +4,26 @@ import { forgotPassword } from "../../api/authService";
 
 const ForgotPassword = () => {
   const [email, setEmail] = useState("");
-  const [, setMessage] = useState("");
+  const [message, setMessage] = useState("");
   const [emailSent, setEmailSent] = useState(false);
-  const [, setLoading] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setLoading(true);
+    setErrorMessage("");
 
     try {
       await forgotPassword(email);
-      setMessage("A password reset link has been sent to your email. Please check your inbox.");
+      setMessage("Your request was received. Check your inbox shortly for the reset link.");
       setEmail("");
       setEmailSent(true);
-      setLoading(false);
     } catch (error) {
       console.error(error);
+      setErrorMessage("We couldn't process your request. Please try again.");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -45,7 +49,7 @@ const ForgotPassword = () => {
                 target="_blank"
                 className="hover:underline"
               >
-                A password reset link has been sent to your email. Please check your inbox.
+                {message}
               </a>
             </p>
           </div>
@@ -70,10 +74,12 @@ const ForgotPassword = () => {
                 />
                 <button
                   type="submit"
-                  className="mt-2 bg-[#ff9900] text-white font-semibold py-3 rounded-md hover:bg-[#ff8800] transition cursor-pointer w-full"
+                  disabled={loading}
+                  className="mt-2 bg-[#ff9900] text-white font-semibold py-3 rounded-md hover:bg-[#ff8800] transition cursor-pointer w-full disabled:cursor-not-allowed disabled:opacity-70"
                 >
-                  Send Reset Link
+                  {loading ? "Sending..." : "Send Reset Link"}
                 </button>
+                {errorMessage && <p className="text-red-700" role="alert">{errorMessage}</p>}
               </form>
             </div>
           </>

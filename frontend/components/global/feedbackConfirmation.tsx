@@ -7,7 +7,7 @@ export default function FeedbackConfirmed() {
 
         {/* Title */}
         <h1 className="text-3xl md:text-4xl font-bold text-[#ff9900]">
-          Thank you for your valuable feedback!
+          Thank you for getting in touch!
         </h1>
 
         {/* Check Icon */}
@@ -29,7 +29,7 @@ export default function FeedbackConfirmed() {
 
         {/* Message */}
         <p className="text-gray-800 max-w-md">
-          Thank you for choosing us, and we look forward to welcoming you soon.
+          Your submission has been received. We appreciate you reaching out.
         </p>
 
         {/* Button */}

@@ -1,7 +1,7 @@
 import express from "express";
 import {signup, login, logout, forgotPassword, validateToken, resetPassword, getUserDetailsByToken, updateUserDetailsByToken } from "../controllers/auth.controller.js";
 import verifyJWT from "../middleware/verifyJWT.middleware.js";
-import { authLimiter, forgotPasswordLimiter } from "../middleware/rateLimit.middleware.js";
+import { authLimiter, forgotPasswordLimiter, resetPasswordLimiter } from "../middleware/rateLimit.middleware.js";
 
 const router = express.Router();
 
@@ -15,7 +15,7 @@ router.post("/forgot-password", forgotPasswordLimiter, forgotPassword) // chunks
 
 router.get("/validate-token/:token", validateToken) // chunks route
 
-router.post("/reset-password/:token", resetPassword) // chunks route
+router.post("/reset-password/:token", resetPasswordLimiter, resetPassword) // chunks route
 
 router.get("/user-details", getUserDetailsByToken) // chunks route
 

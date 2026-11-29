@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
-import { BookTable } from "../../api/manageReservation";
+import { BookTableForm } from "../../api/manageReservation";
+import TablePicker from "../reservation/table-picker";
 import {
   Calendar,
   Clock,
@@ -69,6 +70,8 @@ function DatePicker({
   const startOfWeek = new Date(viewDate);
   startOfWeek.setDate(viewDate.getDate() - viewDate.getDay());
   startOfWeek.setHours(0, 0, 0, 0);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
 
   const weekDays = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(startOfWeek);
@@ -135,16 +138,20 @@ function DatePicker({
               const dayStr = `${day.getFullYear()}-${String(
                 day.getMonth() + 1
               ).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
+              const isPast = day < today;
               const isSelected = value === dayStr;
-              const isToday = day.toDateString() === new Date().toDateString();
+              const isToday = day.getTime() === today.getTime();
 
               return (
                 <button
                   key={dayStr}
                   type="button"
+                  disabled={isPast}
                   onClick={() => selectDay(day)}
                   className={`aspect-square w-full rounded-full flex items-center justify-center transition ${
-                    isSelected
+                    isPast
+                      ? "text-gray-300 cursor-not-allowed"
+                      : isSelected
                       ? "bg-[#ff9900] text-white"
                       : isToday
                       ? "bg-orange-50 text-[#ff9900] font-semibold"
@@ -357,6 +364,8 @@ function Reservation() {
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
   const [person, setPerson] = useState("");
+  const [selectedTableNumbers, setSelectedTableNumbers] = useState<number[]>([]);
+  const requiredTableCount = Number(person) > 6 ? 2 : 1;
   const [showSuccessAlert, setShowSuccessAlert] = useState(false);
   const [errorToast, setErrorToast] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -372,8 +381,8 @@ function Reservation() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!date || !time || !person) {
-      setErrorToast("Please select a date, time, and number of guests.");
+    if (!date || !time || !person || selectedTableNumbers.length !== requiredTableCount) {
+      setErrorToast(`Please select a date, time, number of guests, and ${requiredTableCount === 2 ? "two available tables" : "an available table"}.`);
       return;
     }
 
@@ -382,23 +391,20 @@ function Reservation() {
     setIsSubmitting(true);
 
     try {
-      const response = await BookTable(name, email, Number(person), time, date);
-      console.log(response);
+      await BookTableForm(name, email, "", Number(person), time, date, selectedTableNumbers);
       setShowSuccessAlert(true);
       setName("");
       setEmail("");
       setPerson("");
       setTime("");
       setDate("");
+      setSelectedTableNumbers([]);
     } catch (error) {
       console.error(error);
       setShowSuccessAlert(false);
       const responseMessage = (error as { response?: { data?: { message?: string } } })
         .response?.data?.message;
-      const userMessage =
-        responseMessage === "Token missing" || responseMessage === "Invalid or expired token"
-          ? "Please sign in before booking a table."
-          : responseMessage || "We could not book your table. Please try again.";
+      const userMessage = responseMessage || "We could not book your table. Please try again.";
       setErrorToast(userMessage);
     } finally {
       setIsSubmitting(false);
@@ -481,6 +487,8 @@ function Reservation() {
                 <input
                   type="number"
                   placeholder="Person"
+                  min="1"
+                  max="12"
                   value={person}
                   onChange={(e) => setPerson(e.target.value)}
                   className="bg-white p-4 rounded-lg border border-gray-300 focus:outline-none"
@@ -490,14 +498,15 @@ function Reservation() {
                 <DatePicker value={date} onChange={setDate} />
               </div>
             </div>
+            <TablePicker date={date} time={time} person={person} value={selectedTableNumbers} onChange={setSelectedTableNumbers} />
           </div>
 
           {/* Inline error message removed – now shown as toast */}
 
           <button
             type="submit"
-            disabled={isSubmitting}
-            className="bg-[#ff9900] text-white px-6 py-4 cursor-pointer rounded-lg font-bold hover:bg-[#ff8800] transition"
+            disabled={isSubmitting || selectedTableNumbers.length !== requiredTableCount}
+            className="bg-[#ff9900] text-white px-6 py-4 cursor-pointer rounded-lg font-bold hover:bg-[#ff8800] transition disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isSubmitting ? "Booking..." : "Book a Table"}
           </button>

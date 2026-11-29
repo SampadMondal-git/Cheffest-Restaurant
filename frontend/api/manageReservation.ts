@@ -1,4 +1,5 @@
 import apiClient from "./apiClient";
+import type { DataResponse, Reservation, ReservationUpdate, TableAvailability } from "./types";
 
 export const BookTable = async (
   name: string,
@@ -32,6 +33,7 @@ export const BookTableForm = async (
   person: number,
   time: string,
   date: string,
+  tableNumbers?: number[],
 ) => {
   const requestBody: Record<string, unknown> = {
     name,
@@ -40,6 +42,11 @@ export const BookTableForm = async (
     time,
     date,
   };
+
+  if (tableNumbers?.length) {
+    requestBody.tableNumbers = tableNumbers;
+    requestBody.tableNumber = tableNumbers[0];
+  }
 
   if (phone) {
     requestBody.phone = phone;
@@ -56,8 +63,15 @@ export const BookTableForm = async (
   return response.data;
 }
 
-export const fetchReservation = async (id: string): Promise<any> => {
-  const response = await apiClient.get(
+export const getReservationAvailability = async (date: string, time: string): Promise<DataResponse<TableAvailability[]>> => {
+  const response = await apiClient.get<DataResponse<TableAvailability[]>>("/reservation/availability", {
+    params: { date, time },
+  });
+  return response.data;
+};
+
+export const fetchReservation = async (id: string): Promise<DataResponse<Reservation>> => {
+  const response = await apiClient.get<DataResponse<Reservation>>(
     `/reservation/fetch-reservation-by-id/${id}`,
     {
       withCredentials: true,
@@ -66,8 +80,8 @@ export const fetchReservation = async (id: string): Promise<any> => {
   return response.data;
 };
 
-export const getReservationByUserToken = async (): Promise<any> => {
-  const response = await apiClient.get(
+export const getReservationByUserToken = async (): Promise<DataResponse<Reservation[]>> => {
+  const response = await apiClient.get<DataResponse<Reservation[]>>(
     "/reservation/get-reservation-by-user",
     {
       withCredentials: true,
@@ -76,22 +90,22 @@ export const getReservationByUserToken = async (): Promise<any> => {
   return response.data;
 };
 
-export const updateReservation = async (id: string, data: any): Promise<any> => {
-    const response = await apiClient.patch(`/reservation/update-reservation/${id}`, data, {
+export const updateReservation = async (id: string, data: ReservationUpdate): Promise<Reservation | DataResponse<Reservation>> => {
+    const response = await apiClient.patch<Reservation | DataResponse<Reservation>>(`/reservation/update-reservation/${id}`, data, {
         withCredentials: true,
     });
     return response.data;
 };
 
-export const getAllReservations = async (): Promise<any> => {
-    const response = await apiClient.get("/reservation/get-all-reservations", {
+export const getAllReservations = async (): Promise<DataResponse<Reservation[]>> => {
+    const response = await apiClient.get<DataResponse<Reservation[]>>("/reservation/get-all-reservations", {
         withCredentials: true,
     });
     return response.data;
 };
 
-export const getReservationStats = async (): Promise<any> => {
-    const response = await apiClient.get("/reservation/get-reservation-stats", {
+export const getReservationStats = async (): Promise<DataResponse<Record<string, number>>> => {
+    const response = await apiClient.get<DataResponse<Record<string, number>>>("/reservation/get-reservation-stats", {
         withCredentials: true,
     });
     return response.data;

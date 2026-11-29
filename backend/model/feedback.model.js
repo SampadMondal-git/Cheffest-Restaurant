@@ -5,6 +5,9 @@ const feedbackModel = new mongoose.Schema({
         type: String,
         required: true,
     },
+    city: {
+        type: String,
+    },
     email: {
         type: String,
         required: true,
@@ -15,11 +18,15 @@ const feedbackModel = new mongoose.Schema({
     },
     phone: {
         type: String,
-        required: true,
     },
     message: {
         type: String,
         required: true,
+    },
+    status: {
+        type: String,
+        enum: ["new", "in-progress", "resolved"],
+        default: "new",
     },
 }, {
     timestamps: true,

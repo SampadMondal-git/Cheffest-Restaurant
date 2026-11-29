@@ -1,54 +1,88 @@
-import rateLimit from 'express-rate-limit';
+import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
 
-// General API rate limiter
-export const generalLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000, // 15 minutes
-    max: 100, // Limit each IP to 100 requests per windowMs
-    message: 'Too many requests from this IP, please try again later.',
-    standardHeaders: true, // Return rate limit info in the `RateLimit-*` headers
-    legacyHeaders: false, // Disable the `X-RateLimit-*` headers
+const getRetryAfter = (req) => {
+    if (!req.rateLimit?.resetTime) return undefined;
+    return Math.max(1, Math.ceil((req.rateLimit.resetTime.getTime() - Date.now()) / 1000));
+};
+
+const createHandler = (message) => (req, res, _next, options) => {
+    const retryAfter = getRetryAfter(req);
+    res.status(options.statusCode).json({
+        success: false,
+        message,
+        retryAfter,
+    });
+};
+
+const keyGenerator = (req) => ipKeyGenerator(req.ip);
+
+const createLimiter = ({
+    windowMs,
+    max,
+    message,
+    ...options
+}) => rateLimit({
+    windowMs,
+    max,
+    keyGenerator,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    handler: createHandler(message),
+    ...options,
 });
 
-// Auth rate limiter (stricter for login/signup attempts)
-export const authLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000, // 15 minutes
-    max: 5, // Limit each IP to 5 auth attempts per windowMs
-    message: 'Too many authentication attempts, please try again later.',
-    skipSuccessfulRequests: false, // Count all requests, even successful ones
-    standardHeaders: true,
-    legacyHeaders: false,
+export const generalLimiter = createLimiter({
+    windowMs: 15 * 60 * 1000,
+    max: (req) => ['GET', 'HEAD', 'OPTIONS'].includes(req.method) ? 300 : 100,
+    message: 'Too many requests. Please wait before trying again.',
+    skip: (req) => req.path === '/health',
 });
 
-// Forgot password rate limiter (prevent password reset abuse)
-export const forgotPasswordLimiter = rateLimit({
-    windowMs: 60 * 60 * 1000, // 1 hour
-    max: 3, // Limit each IP to 3 password reset requests per hour
-    message: 'Too many password reset attempts, please try again after 1 hour.',
-    standardHeaders: true,
-    legacyHeaders: false,
+export const authLimiter = createLimiter({
+    windowMs: 15 * 60 * 1000,
+    max: 5,
+    message: 'Too many authentication attempts. Please try again later.',
+    skipSuccessfulRequests: true,
 });
 
-// Contact form rate limiter
-export const contactFormLimiter = rateLimit({
-    windowMs: 60 * 60 * 1000, // 1 hour
-    max: 5, // Limit each IP to 5 contact form submissions per hour
-    message: 'Too many contact form submissions, please try again later.',
-    standardHeaders: true,
-    legacyHeaders: false,
+export const forgotPasswordLimiter = createLimiter({
+    windowMs: 60 * 60 * 1000,
+    max: 3,
+    message: 'Too many password reset requests. Please try again after one hour.',
 });
 
-// Feedback rate limiter
-export const feedbackLimiter = rateLimit({
-    windowMs: 60 * 60 * 1000, // 1 hour
-    max: 10, // Limit each IP to 10 feedback submissions per hour
-    standardHeaders: true,
-    legacyHeaders: false,
+export const resetPasswordLimiter = createLimiter({
+    windowMs: 60 * 60 * 1000,
+    max: 5,
+    message: 'Too many password reset attempts. Please try again later.',
 });
 
-// Review rate limiter
-export const reviewLimiter = rateLimit({
-    windowMs: 60 * 60 * 1000, // 1 hour
-    max: 10, // Limit each IP to 10 reviews per hour
-    standardHeaders: true,
-    legacyHeaders: false,
+export const contactFormLimiter = createLimiter({
+    windowMs: 60 * 60 * 1000,
+    max: 5,
+    message: 'Too many contact submissions. Please try again later.',
+});
+
+export const feedbackLimiter = createLimiter({
+    windowMs: 60 * 60 * 1000,
+    max: 10,
+    message: 'Too many feedback submissions. Please try again later.',
+});
+
+export const reviewLimiter = createLimiter({
+    windowMs: 60 * 60 * 1000,
+    max: 10,
+    message: 'Too many review submissions. Please try again later.',
+});
+
+export const reservationLimiter = createLimiter({
+    windowMs: 60 * 60 * 1000,
+    max: 5,
+    message: 'Too many reservation requests. Please try again later.',
+});
+
+export const orderLimiter = createLimiter({
+    windowMs: 15 * 60 * 1000,
+    max: 20,
+    message: 'Too many order requests. Please try again later.',
 });

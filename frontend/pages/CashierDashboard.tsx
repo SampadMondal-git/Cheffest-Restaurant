@@ -17,7 +17,7 @@ import {
 
 interface OrderItem {
   _id?: string;
-  item?: string;
+  item?: string | { name: string };
   nameAtOrder?: string;
   priceAtOrder?: number;
   quantity?: number;
@@ -98,9 +98,7 @@ export default function CashierDashboard() {
     try {
       setLoading(true);
       const resp = await getAllOrders();
-      const data = resp.data || resp.orders || resp;
-      const arr = Array.isArray(data) ? data : data?.orders || [];
-      setOrders(arr);
+      setOrders(resp.data);
       setError(null);
     } catch (err) {
       console.error(err);
@@ -166,16 +164,37 @@ export default function CashierDashboard() {
     }
   };
 
-  const filteredOrders = orders.filter((order) => {
+  const activeOrders = orders.filter((order) => order.status !== "cancelled");
+  const filteredOrders = activeOrders.filter((order) => {
     const matchesSearch =
       order.orderNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
       order.tableNumber.toString().includes(searchTerm);
     return matchesSearch;
   });
 
-  const paidCount = orders.filter((order) => (order.payment?.[0]?.status ?? "pending") === "paid").length;
-  const pendingCount = orders.filter((order) => (order.payment?.[0]?.status ?? "pending") === "pending").length;
-  const failedCount = orders.filter((order) => (order.payment?.[0]?.status ?? "pending") === "failed").length;
+  const paidCount = activeOrders.filter((order) => (order.payment?.[0]?.status ?? "pending") === "paid").length;
+  const pendingCount = activeOrders.filter((order) => (order.payment?.[0]?.status ?? "pending") === "pending").length;
+  const failedCount = activeOrders.filter((order) => (order.payment?.[0]?.status ?? "pending") === "failed").length;
+  const orderSections = [
+    {
+      title: "Pending Payment",
+      icon: Clock,
+      accentClass: "text-amber-700",
+      countClass: "bg-amber-100 text-amber-800",
+      borderClass: "border-amber-300",
+      orders: filteredOrders.filter((order) => (order.payment?.[0]?.status ?? "pending") !== "paid"),
+      emptyMessage: "No pending payments",
+    },
+    {
+      title: "Paid",
+      icon: CheckCircle,
+      accentClass: "text-green-700",
+      countClass: "bg-green-100 text-green-800",
+      borderClass: "border-green-300",
+      orders: filteredOrders.filter((order) => order.payment?.[0]?.status === "paid"),
+      emptyMessage: "No paid orders",
+    },
+  ];
 
   return (
     <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,rgba(255,153,0,0.18),transparent_25%),linear-gradient(135deg,#fffaf3_0%,#ffe8c8_100%)] px-4 py-6 md:px-6 lg:px-8">
@@ -260,8 +279,25 @@ export default function CashierDashboard() {
             <p className="mt-1 text-sm text-gray-500">Try a different search term to locate an order.</p>
           </div>
         ) : (
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {filteredOrders.map((order) => {
+          <div className="space-y-6">
+            {orderSections.map((section) => (
+              <section key={section.title}>
+                <div className={`mb-4 flex items-center justify-between border-b-2 pb-3 ${section.borderClass}`}>
+                  <div className="flex items-center gap-2">
+                    <section.icon className={`h-5 w-5 ${section.accentClass}`} />
+                    <h3 className={`text-lg font-semibold ${section.accentClass}`}>{section.title}</h3>
+                  </div>
+                  <span className={`rounded-full px-3 py-1 text-sm font-semibold ${section.countClass}`}>
+                    {section.orders.length} orders
+                  </span>
+                </div>
+                {section.orders.length === 0 ? (
+                  <p className="rounded-2xl border border-orange-100 bg-white/80 px-4 py-6 text-center text-sm text-gray-500">
+                    {section.emptyMessage}
+                  </p>
+                ) : (
+                  <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                    {section.orders.map((order) => {
               const paymentStatus = order.payment?.[0]?.status ?? "pending";
               const paymentStyle = PAYMENT_STYLES[paymentStatus] || PAYMENT_STYLES.pending;
               const currentMethod =
@@ -350,7 +386,11 @@ export default function CashierDashboard() {
                   {/* -------------------------------------------------------------- */}
                 </div>
               );
-            })}
+                    })}
+                  </div>
+                )}
+              </section>
+            ))}
           </div>
         )}
       </div>

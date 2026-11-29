@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import orderModel from "../model/order.model.js";
 import itemModel from "../model/item.model.js";
 import generateOrderNumber from "../utils/generateOrderNumber.js";
+import { canTransitionOrderStatus, isOrderStatusUpdateExpired } from "../services/orderStatus.js";
 
 export const getOrder = async (req, res) => {
   try {
@@ -47,7 +48,7 @@ export const getOrderStats = async (req, res) => {
     const recentOrders = await orderModel.find().sort({ createdAt: -1 }).limit(10).populate("user");
 
     // Calculate total revenue (only served orders)
-    const servedOrdersData = await orderModel.find({ status: "served" });
+    const servedOrdersData = await orderModel.find({ status: "served", "payment.status": "paid" });
     const totalRevenue = servedOrdersData.reduce((acc, order) => acc + order.totalAmount, 0);
 
     res.status(200).json({
@@ -70,8 +71,17 @@ export const getOrderStats = async (req, res) => {
 
 export const addOrder = async (req, res) => {
   try {
-    const { items, tableNumber, orderType, paymentMethod } = req.body;
+    const { items, tableNumber, orderType, paymentMethod, specialInstructions } = req.body;
     const user = req.user.userId;
+
+    if (specialInstructions !== undefined && typeof specialInstructions !== "string") {
+      return res.status(400).json({ message: "Special instructions must be text" });
+    }
+
+    const trimmedInstructions = specialInstructions?.trim() || "";
+    if (trimmedInstructions.length > 500) {
+      return res.status(400).json({ message: "Special instructions must be 500 characters or fewer" });
+    }
 
     if (!Array.isArray(items) || items.length === 0) {
       return res.status(400).json({ message: "Items must be a non empty array" });
@@ -151,6 +161,7 @@ export const addOrder = async (req, res) => {
       orderNumber,
       user,
       tableNumber,
+      specialInstructions: trimmedInstructions,
       items: itemsWithPrice,
       cGst,
       sGst,
@@ -191,16 +202,22 @@ export const manageOrder = async (req, res) => {
       return res.status(400).json({ message: "Invalid status. Must be one of: " + validStatuses.join(", ") });
     }
 
-    // Find and update the order
-    const order = await orderModel.findByIdAndUpdate(
-      id,
-      { status },
-      { new: true, runValidators: true }
-    );
+    const order = await orderModel.findById(id);
 
     if (!order) {
       return res.status(404).json({ message: "Order not found" });
     }
+
+    if (isOrderStatusUpdateExpired(order.createdAt)) {
+      return res.status(400).json({ message: "Order status changes are locked 24 hours after the order is created" });
+    }
+
+    if (!canTransitionOrderStatus(order.status, status)) {
+      return res.status(400).json({ message: `Cannot change order status from ${order.status} to ${status}` });
+    }
+
+    order.status = status;
+    await order.save();
 
     res.status(200).json({
       message: "Order status updated successfully",

@@ -9,6 +9,8 @@ interface Reservation {
   date: string;       // format: "YYYY-MM-DD"
   time: string;       // format: "HH:mm"
   person: number;
+  tableNumber?: number;
+  tableNumbers?: number[];
   email?: string;
   status?: string;    // "cancelled", "upcoming", etc.
 }
@@ -207,6 +209,16 @@ const Reservations = () => {
                       </span>
                       <p className="font-medium text-gray-800">
                         {r.person} {r.person === 1 ? "person" : "people"}
+                      </p>
+                    </div>
+                    <div>
+                      <span className="text-xs text-gray-500 uppercase tracking-wide">
+                        Table
+                      </span>
+                      <p className="font-medium text-gray-800">
+                        {r.tableNumbers?.length
+                          ? r.tableNumbers.map((tableNumber) => `Table ${String(tableNumber).padStart(2, "0")}`).join(", ")
+                          : r.tableNumber ? `Table ${String(r.tableNumber).padStart(2, "0")}` : "Pending assignment"}
                       </p>
                     </div>
                   </div>

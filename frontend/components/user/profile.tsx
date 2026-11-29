@@ -13,16 +13,13 @@ function Profile() {
     email: ''
   });
 
-  const [isFirstTime, setIsFirstTime] = useState(true);
+  const [isFirstTime] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     const fetchUserDetails = async () => {
       try {
         const response = await getUserDetailsByToken();
-        if (response.status === 200) {
-          setIsFirstTime(false);
-        }
 
         const userDetails = response.data;
         const firstName = userDetails.name.split(" ")[0];

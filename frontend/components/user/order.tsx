@@ -1,38 +1,8 @@
 import { useEffect, useState } from "react";
 import { cancelOrder, getOrderByUserId } from "../../api/manageOrder";
 import Loader from "../global/loader";
-
-interface OrderItem {
-    _id: string;
-    nameAtOrder: string;
-    quantity: number;
-    priceAtOrder: number;
-    item?: any;
-}
-
-interface PaymentInfo {
-    method: string;
-    status: string;
-    _id: string;
-}
-
-interface Order {
-    _id: string;
-    orderNumber: string;
-    status: "pending" | "accepted" | "preparing" | "ready" | "served" | "cancelled";
-    tableNumber: number;
-    cGst: number;
-    sGst: number;
-    serviceCharge: number;
-    totalAmount: number;
-    createdAt: string;
-    updatedAt: string;
-    items: OrderItem[];
-    payment: PaymentInfo[];
-    transactionId: string;
-    user: string;
-    __v: number;
-}
+import { isAxiosError } from "axios";
+import type { Order } from "../../api/types";
 
 const Orders = () => {
     const [orders, setOrders] = useState<Order[]>([]);
@@ -43,15 +13,7 @@ const Orders = () => {
             try {
                 const response = await getOrderByUserId();
                 let ordersArray: Order[] = [];
-                if (Array.isArray(response)) {
-                    ordersArray = response;
-                } else if (response && Array.isArray(response.data)) {
-                    ordersArray = response.data;
-                } else if (response && Array.isArray(response.orders)) {
-                    ordersArray = response.orders;
-                } else if (response && typeof response === "object" && response._id) {
-                    ordersArray = [response];
-                }
+                ordersArray = response.data;
                 setOrders(ordersArray);
             } catch (err) {
                 console.error(err);
@@ -107,10 +69,13 @@ const Orders = () => {
             );
             setCancelSuccess("Order cancelled successfully.");
             closeCancelModal();
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error(error);
+            const message = isAxiosError<{ message?: string }>(error)
+                ? error.response?.data?.message
+                : undefined;
             setCancelError(
-                error?.response?.data?.message ||
+                message ||
                     "Unable to cancel the order right now. Please try again."
             );
         } finally {

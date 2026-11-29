@@ -1,6 +1,7 @@
 import { createUser, getAllUsers, manageUser, deleteUser } from "../../api/manageUser";
 import { useState, useEffect, useMemo, useRef } from "react";
 import Loader from "../global/loader";
+import DashboardBackButton from "./DashboardBackButton";
 
 interface UserData {
   _id: string;
@@ -152,13 +153,7 @@ function ManageUsers() {
     try {
       setLoading(true);
       const data = await getAllUsers();
-      if (Array.isArray(data)) {
-        setUsers(data);
-      } else if (data?.users && Array.isArray(data.users)) {
-        setUsers(data.users);
-      } else {
-        setUsers([]);
-      }
+      setUsers(data);
       setError(null);
     } catch (err) {
       setError("Failed to load users. Please try again.");
@@ -308,9 +303,12 @@ function ManageUsers() {
               <div className="w-3 h-3 bg-green-500 rounded-full"></div>
               <span className="text-sm font-semibold text-[#ff9900] tracking-wide uppercase">User Management</span>
             </div>
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-gray-900 leading-tight">
-              Manage <span className="text-[#ff9900]">Users</span>
-            </h1>
+            <div className="flex items-center gap-3">
+              <DashboardBackButton />
+              <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-gray-900 leading-tight">
+                Manage <span className="text-[#ff9900]">Users</span>
+              </h1>
+            </div>
             <p className="text-lg text-gray-600 mt-2 max-w-2xl">
               Add, edit or remove staff accounts and manage their roles.
             </p>

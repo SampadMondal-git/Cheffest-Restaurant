@@ -178,19 +178,19 @@ export const forgotPassword = async (req, res) => {
     const token = crypto.randomBytes(32).toString("hex");
 
     user.resetPasswordToken = token;
-    user.resetPasswordExpire = Date.now() + 1800000; // 30 minutes
+    user.resetPasswordExpire = Date.now() + 600000; // 10 minutes
 
     await user.save();
 
-    const resetPasswordUrl = `http://localhost:5173/reset-password/${token}`;
+    const frontendUrl = process.env.FRONTEND_URL || "http://localhost:5173";
+    const resetPasswordUrl = new URL(`/reset-password/${token}`, frontendUrl).toString();
 
-    await sendResetEmail(
-      email,
-      resetPasswordUrl,
-      "Password Reset - Cheffest"
-    );
+    setImmediate(() => {
+      sendResetEmail(email, resetPasswordUrl, "Password Reset - Cheffest")
+        .catch((error) => console.error("Password reset email error:", error));
+    });
 
-    return res.status(200).json({ message: "Password reset email sent successfully", data: user, token });
+    return res.status(202).json({ message: "Password reset request accepted" });
   } catch (error) {
     console.error("Forgot password error:", error);
     return res.status(500).json({ message: "Internal server error" });

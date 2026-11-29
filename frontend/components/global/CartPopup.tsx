@@ -1,9 +1,11 @@
 import { useEffect, useState, useCallback, useRef } from "react";
 import { X, Plus, Minus, ShoppingCart, Trash2, ArrowRight } from "lucide-react";
-import { useCart } from "../../src/contexts/CartContext";
+import { useCart } from "../../src/contexts/useCart";
 import { createOrder } from "../../api/manageOrder";
 import { useConfirmation } from "../../src/contexts/useConfirmation";
 import { useNavigate } from "react-router-dom";
+import { getOptimizedCloudinaryUrl } from "../../utils/cloudinaryImage";
+import { isAxiosError } from "axios";
 
 export default function CartPopup() {
   const { items, isOpen, close: contextClose, updateQty, removeItem, subtotal, gst, serviceCharge, total, clearCart } = useCart();
@@ -14,28 +16,21 @@ export default function CartPopup() {
 
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [tableNumber, setTableNumber] = useState<number>(1);
+  const [specialInstructions, setSpecialInstructions] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // -------- Animation states --------
-  const [mounted, setMounted] = useState(false);   // should the component be rendered?
   const [active, setActive] = useState(false);     // is the panel visible (slide in/out)?
   const closingRef = useRef(false);                // prevent double-close triggers
-  const closeRef = useRef(contextClose);           // always keep latest context close fn
-  closeRef.current = contextClose;
 
   // Trigger slide-in when cart opens
   useEffect(() => {
     if (isOpen) {
-      setMounted(true);
       closingRef.current = false;
       // Small delay to ensure the off-screen initial state renders first
       const timer = setTimeout(() => setActive(true), 10);
       return () => clearTimeout(timer);
-    } else {
-      // When context says closed (after our delayed close), unmount entirely
-      setMounted(false);
-      setActive(false);
     }
   }, [isOpen]);
 
@@ -48,18 +43,18 @@ export default function CartPopup() {
     setActive(false);                         // start slide-out
 
     setTimeout(() => {
-      closeRef.current();                     // now actually close (sets isOpen = false)
+      contextClose();                         // now actually close (sets isOpen = false)
       closingRef.current = false;
     }, 300);                                   // match transition duration (duration-300)
-  }, []);
+  }, [contextClose]);
 
   const handleNavigate = () => {
     handleClose();
     navigate("/our-menu");
   }
 
-  // Don't render anything if not mounted
-  if (!mounted) return null;
+  // Keep the popup mounted through its closing animation.
+  if (!isOpen) return null;
 
   return (
     <div className="fixed inset-0 z-50">
@@ -117,7 +112,7 @@ export default function CartPopup() {
                   className="flex gap-4 p-3 rounded-xl border border-gray-100 bg-white shadow-sm hover:shadow-md transition-shadow"
                 >
                   <img
-                    src={it.image || "/src/assets/foods-images/food-cover.jpg"}
+                    src={it.image ? getOptimizedCloudinaryUrl(it.image, 160) : "/src/assets/foods-images/food-cover.jpg"}
                     alt={it.name}
                     className="w-20 h-20 object-cover rounded-lg"
                   />
@@ -204,6 +199,23 @@ export default function CartPopup() {
                     className="mt-1 w-full px-3 py-2 border rounded-lg"
                   />
                 </div>
+                <div>
+                  <label htmlFor="special-instructions" className="block text-sm font-medium text-gray-700">
+                    Special instructions (optional)
+                  </label>
+                  <textarea
+                    id="special-instructions"
+                    value={specialInstructions}
+                    onChange={(e) => setSpecialInstructions(e.target.value)}
+                    maxLength={500}
+                    rows={3}
+                    placeholder="Allergies, substitutions, or other requests"
+                    className="mt-1 w-full resize-none rounded-lg border px-3 py-2"
+                  />
+                  <p className="mt-1 text-right text-xs text-gray-500">
+                    {specialInstructions.length}/500
+                  </p>
+                </div>
                 {error && <div className="text-sm text-rose-600">{error}</div>}
                 <div className="flex gap-2">
                   <button
@@ -224,16 +236,19 @@ export default function CartPopup() {
                       const payloadItems = items.map((it) => ({ item: it.id, quantity: it.qty }));
                       setLoading(true);
                       try {
-                        await createOrder(payloadItems, Number(tableNumber));
+                        await createOrder(payloadItems, Number(tableNumber), specialInstructions);
                         clearCart();
                         handleClose();
                         setType("order");
-                      } catch (err: any) {
+                      } catch (err: unknown) {
                         console.error(err);
-                        if (err?.response?.status === 401 || err?.response?.status === 403) {
+                        if (isAxiosError<{ message?: string }>(err) && (err.response?.status === 401 || err.response?.status === 403)) {
                           setError("Please login to complete checkout");
                         } else {
-                          setError(err?.response?.data?.message || "Failed to create order");
+                          const message = isAxiosError<{ message?: string }>(err)
+                            ? err.response?.data?.message
+                            : undefined;
+                          setError(message || "Failed to create order");
                         }
                       } finally {
                         setLoading(false);

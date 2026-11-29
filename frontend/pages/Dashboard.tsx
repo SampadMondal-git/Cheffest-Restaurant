@@ -7,10 +7,10 @@ import { getAllContacts, getAllFeedback } from "../api/adminDashboard";
 import Loader from "../components/global/loader";
 import { useAuth } from "../src/contexts/useAuth";
 // Premium SVG icons from lucide-react
-import { Users, Utensils, ShoppingBag, Calendar, BarChart3 } from "lucide-react";
+import { Users, Utensils, ShoppingBag, Calendar, BarChart3, MessageSquare } from "lucide-react";
 
 const Dashboard: React.FC = () => {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
 
   type Order = {
     id?: string;
@@ -19,6 +19,7 @@ const Dashboard: React.FC = () => {
     orderNumber: string;
     totalAmount: number;
     createdAt: string;
+    payment?: { status?: string }[];
     user?: string;
   };
 
@@ -46,6 +47,7 @@ const Dashboard: React.FC = () => {
     id?: string;
     _id?: string;
     name: string;
+    email: string;
     subject: string;
     message: string;
   };
@@ -77,7 +79,12 @@ const Dashboard: React.FC = () => {
   };
 
   React.useEffect(() => {
+    if (authLoading) return;
+    if (!user) return;
+
     const fetchData = async () => {
+      const isRecord = (value: unknown): value is Record<string, unknown> =>
+        typeof value === "object" && value !== null;
       try {
         setLoading(true);
         const today = getLocalDateKey(new Date());
@@ -101,17 +108,25 @@ const Dashboard: React.FC = () => {
         const contactsResponse = getResultValue(3);
         const feedbackResponse = getResultValue(4);
 
-        const getArray = (response: any, key: string): any[] => {
-          if (Array.isArray(response)) return response;
-          if (Array.isArray(response?.data)) return response.data;
-          if (Array.isArray(response?.[key])) return response[key];
-          if (Array.isArray(response?.data?.[key])) return response.data[key];
+        const getArray = <T,>(response: unknown, key: string): T[] => {
+          if (Array.isArray(response)) return response as T[];
+          if (!isRecord(response)) return [];
+          if (Array.isArray(response.data)) return response.data as T[];
+          if (Array.isArray(response[key])) return response[key] as T[];
+          if (isRecord(response.data) && Array.isArray(response.data[key])) {
+            return response.data[key] as T[];
+          }
           return [];
         };
 
-        const usersArray = getArray(usersResponse, "users");
+        const usersArray = getArray<{
+          id?: string;
+          _id?: string;
+          $oid?: string;
+          name?: string;
+        }>(usersResponse, "users");
         const map = new Map<string, string>();
-        usersArray.forEach((u: any) => {
+        usersArray.forEach((u) => {
           const id = u.id ?? u._id ?? u.$oid;
           if (id && u.name) map.set(id, u.name);
         });
@@ -141,6 +156,7 @@ const Dashboard: React.FC = () => {
           .filter(
             (o) =>
               o.status === "served" &&
+              o.payment?.[0]?.status === "paid" &&
               getLocalDateKey(o.createdAt) === today
           )
           .reduce((sum, o) => sum + (o.totalAmount || 0), 0);
@@ -167,12 +183,12 @@ const Dashboard: React.FC = () => {
         });
         setUpcomingReservations(upcoming);
 
-        const allContacts: Contact[] = getArray(contactsResponse, "contacts");
+        const allContacts = getArray<Contact>(contactsResponse, "contacts");
         allContacts.sort(
           (a, b) => new Date(b.createdAt ?? 0).getTime() - new Date(a.createdAt ?? 0).getTime()
         );
         setContacts(allContacts.slice(0, 5));
-        setFeedback(getArray(feedbackResponse, "feedback").slice(0, 5));
+        setFeedback(getArray<Feedback>(feedbackResponse, "feedback").slice(0, 5));
       } catch (error) {
         console.error("Error fetching data:", error);
       } finally {
@@ -180,9 +196,9 @@ const Dashboard: React.FC = () => {
       }
     };
     fetchData();
-  }, []);
+  }, [authLoading, user]);
 
-  if (loading) {
+  if (loading && (authLoading || Boolean(user))) {
     return <Loader fullPage message="Loading dashboard..." />;
   }
 
@@ -259,6 +275,16 @@ const Dashboard: React.FC = () => {
               View Reservations
             </Link>
 
+            <Link
+              to="/manage-communications"
+              className="flex items-center gap-3 px-4 py-3 rounded-xl text-gray-700 hover:bg-[#ff9900]/10 hover:text-[#ff9900] transition-all duration-200 font-medium text-sm lg:text-base w-full lg:w-auto bg-white/60 backdrop-blur-sm shadow-sm border border-gray-100/50 lg:bg-transparent lg:shadow-none lg:border-none"
+            >
+              <span className="lg:hidden w-8 h-8 rounded-full bg-[#ff9900]/10 flex items-center justify-center text-[#ff9900]">
+                <MessageSquare size={16} />
+              </span>
+              Manage Messages &amp; Feedback
+            </Link>
+
             {/* Revenue Dashboard */}
             <Link
               to="/revenue-dashboard"
@@ -274,7 +300,7 @@ const Dashboard: React.FC = () => {
           <div className="mt-auto pt-6 border-t border-gray-200 hidden lg:block">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 bg-[#ff9900]/10 rounded-lg flex items-center justify-center">
-                <span className="text-[#ff9900] font-bold text-lg">5</span>
+                <span className="text-[#ff9900] font-bold text-lg">6</span>
               </div>
               <div>
                 <p className="font-semibold text-gray-900">Active Sections</p>
@@ -479,7 +505,12 @@ const Dashboard: React.FC = () => {
           {/* Feedback & Contacts - stack on mobile */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6 lg:mb-10">
             <div className="bg-white/90 backdrop-blur-sm rounded-2xl p-4 sm:p-6 border border-gray-200 shadow-lg">
-              <h3 className="text-lg sm:text-xl font-bold text-gray-900 mb-6">Recent Feedback</h3>
+              <div className="mb-6 flex items-center justify-between">
+                <h3 className="text-lg sm:text-xl font-bold text-gray-900">Recent Feedback</h3>
+                <Link to="/manage-communications?type=feedback" className="cursor-pointer text-[#ff9900] text-sm font-medium hover:underline">
+                  View Inbox
+                </Link>
+              </div>
               <div className="space-y-3">
                 {feedback.length > 0 ? (
                   feedback.map((item) => (
@@ -490,6 +521,7 @@ const Dashboard: React.FC = () => {
                           Feedback
                         </span>
                       </div>
+                      <p className="text-xs text-gray-500 mb-1">{item.email}</p>
                       <p className="text-sm text-gray-600 line-clamp-2">{item.message}</p>
                     </div>
                   ))
@@ -502,8 +534,8 @@ const Dashboard: React.FC = () => {
             <div className="bg-white/90 backdrop-blur-sm rounded-2xl p-4 sm:p-6 border border-gray-200 shadow-lg">
               <div className="flex justify-between items-center mb-6">
                 <h3 className="text-lg sm:text-xl font-bold text-gray-900">Recent Messages</h3>
-                <Link to="/messages" className="text-[#ff9900] text-sm font-medium hover:underline">
-                  View All
+                <Link to="/manage-communications?type=contact" className="cursor-pointer text-[#ff9900] text-sm font-medium hover:underline">
+                  View Inbox
                 </Link>
               </div>
               <div className="space-y-3">
@@ -547,10 +579,10 @@ const Dashboard: React.FC = () => {
               </svg>
             </Link>
             <Link
-              to="/orders"
+              to="/manage-communications"
               className="px-6 sm:px-8 py-4 bg-white/80 backdrop-blur-sm border-2 border-gray-200 font-semibold rounded-xl hover:bg-white hover:border-[#ff9900] transition-all duration-300 hover:shadow-lg text-center"
             >
-              View All Orders
+              Manage Messages & Feedback
             </Link>
           </div>
         </main>

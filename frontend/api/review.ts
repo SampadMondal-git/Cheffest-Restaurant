@@ -1,8 +1,26 @@
 import apiClient from "./apiClient";
 
 export const getReviewsByItemId = async (itemId: string) => {
-  const response = await apiClient.get(`/reviews/${itemId}`);
-  return response.data;
+  if (!itemId) {
+    throw new Error("Item ID is required");
+  }
+
+  let lastError: unknown;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      const response = await apiClient.get(`/reviews/${itemId}`);
+      return response.data;
+    } catch (error) {
+      lastError = error;
+      const status = (error as { response?: { status?: number } }).response?.status;
+      const shouldRetry = !status || status >= 500;
+      if (!shouldRetry || attempt === 2) {
+        throw error;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 300 * (attempt + 1)));
+    }
+  }
+  throw lastError;
 };
 
 export const postReview = async (itemId: string, rating: number, comment: string) => {

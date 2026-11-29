@@ -1,21 +1,22 @@
 import apiClient from "./apiClient";
+import type { DataResponse, Order, OrderItemInput } from "./types";
 
-export const getAllOrders = async (): Promise<any> => {
-    const response = await apiClient.get("/order/get-all-orders", {
+export const getAllOrders = async (): Promise<DataResponse<Order[]>> => {
+    const response = await apiClient.get<DataResponse<Order[]>>("/order/get-all-orders", {
         withCredentials: true,
     });
     return response.data;
 };
 
-export const getOrderByUserId = async (): Promise<any> => {
-    const response = await apiClient.get(`/order/get-order-by-user-id`, {
+export const getOrderByUserId = async (): Promise<DataResponse<Order[]>> => {
+    const response = await apiClient.get<DataResponse<Order[]>>(`/order/get-order-by-user-id`, {
         withCredentials: true,
     });
     return response.data;
 };
 
-export const manageOrderStatus = async (id: string, status: string): Promise<any> => {
-    const response = await apiClient.patch(`/order/manage-order/${id}`, {
+export const manageOrderStatus = async (id: string, status: string): Promise<DataResponse<Order>> => {
+    const response = await apiClient.patch<DataResponse<Order>>(`/order/manage-order/${id}`, {
         status,
     },
         {
@@ -25,29 +26,29 @@ export const manageOrderStatus = async (id: string, status: string): Promise<any
     return response.data;
 };
 
-export const cancelOrder = async (id: string): Promise<any> => {
-    const response = await apiClient.patch(`/order/cancel-order/${id}`, {}, {
+export const cancelOrder = async (id: string): Promise<DataResponse<Order>> => {
+    const response = await apiClient.patch<DataResponse<Order>>(`/order/cancel-order/${id}`, {}, {
         withCredentials: true,
     });
     return response.data;
 };
 
-export const getOrderStats = async (): Promise<any> => {
-    const response = await apiClient.get("/order/get-order-stats", {
+export const getOrderStats = async (): Promise<DataResponse<Record<string, number | Order[]>>> => {
+    const response = await apiClient.get<DataResponse<Record<string, number | Order[]>>>("/order/get-order-stats", {
         withCredentials: true,
     });
     return response.data;
 };
 
-export const createOrder = async (items: any[], tableNumber: number): Promise<any> => {
-    const response = await apiClient.post("/order/add-order", { items, tableNumber }, {
+export const createOrder = async (items: OrderItemInput[], tableNumber: number, specialInstructions = ""): Promise<DataResponse<Order>> => {
+    const response = await apiClient.post<DataResponse<Order>>("/order/add-order", { items, tableNumber, specialInstructions }, {
         withCredentials: true,
     });
     return response.data;
 };
 
-export const manageOrderPayment = async (id: string, status: string, method?: string): Promise<any> => {
-    const response = await apiClient.patch(`/order/manage-order-payment/${id}`, {
+export const manageOrderPayment = async (id: string, status: string, method?: string): Promise<DataResponse<Order>> => {
+    const response = await apiClient.patch<DataResponse<Order>>(`/order/manage-order-payment/${id}`, {
         status,
         method,
     }, {

@@ -31,12 +31,26 @@ const reservationModel = new mongoose.Schema({
         type: Number,
         require: true,
         min: 1,
-        max: 20,
+        max: 12,
+    },
+    tableNumber: {
+        type: Number,
+        min: 1,
+        max: 12,
+    },
+    tableNumbers: {
+        type: [{ type: Number, min: 1, max: 12 }],
+        default: [],
     },
     status: {
         type: String,
-        enum: ["active", "cancelled"],
+        enum: ["active", "cancelled", "no_show"],
         default: "active",
+    },
+    attendanceStatus: {
+        type: String,
+        enum: ["pending", "present", "not_present"],
+        default: "pending",
     },
 }, {
     timestamps: true,

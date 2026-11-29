@@ -1,25 +1,18 @@
 import { useEffect, useState, useMemo, useRef, useCallback } from "react";
 import { getAllReservations, updateReservation, fetchReservation } from "../../api/manageReservation";
 import Loader from "../global/loader";
+import DashboardBackButton from "./DashboardBackButton";
+import type { Reservation } from "../../api/types";
 
-// Type definitions for reservation data
-interface Reservation {
-    _id: string;
-    user?: {
-        name: string;
-        email: string;
-    };
-    name: string;
-    email: string;
-    phone?: string;
-    date: string;
-    time: string;
-    person: number;
-    tableNumber?: number;
-    status: string;
-    notes?: string;
-    createdAt: string;
-    updatedAt: string;
+type ReservationStatusUpdates = Partial<Pick<Reservation, "status" | "attendanceStatus">>;
+
+interface PendingStatusChange {
+    reservationId: string;
+    updates: ReservationStatusUpdates;
+    title: string;
+    description: string;
+    confirmLabel: string;
+    isDestructive: boolean;
 }
 
 function ManageReservation() {
@@ -34,20 +27,20 @@ function ManageReservation() {
     const [selectedDate, setSelectedDate] = useState<Date | null>(null);
     const [showCalendar, setShowCalendar] = useState(false);
     const [calendarMonth, setCalendarMonth] = useState(new Date());
+    const [currentTime, setCurrentTime] = useState(() => new Date());
+    const [pendingStatusChange, setPendingStatusChange] = useState<PendingStatusChange | null>(null);
     const calendarRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        const timer = window.setInterval(() => setCurrentTime(new Date()), 15000);
+        return () => window.clearInterval(timer);
+    }, []);
 
     const fetchReservationsData = useCallback(async () => {
         try {
             setLoading(true);
             const response = await getAllReservations();
-            const data = response.data || response.reservations || response;
-            if (Array.isArray(data)) {
-                setReservations(data);
-            } else if (data?.reservations && Array.isArray(data.reservations)) {
-                setReservations(data.reservations);
-            } else {
-                setReservations([]);
-            }
+            setReservations(response.data);
             setError(null);
         } catch (err) {
             setError("Failed to load reservations. Please try again.");
@@ -122,15 +115,44 @@ function ManageReservation() {
         return reservations.filter((r) => categorizeByDate(r) === selectedDateCategory);
     }, [reservations, selectedDate, selectedDateCategory, categorizeByDate, isSameDay]);
 
-    const statusCounts = {
-        active: dateFilteredReservations.filter((r) => r.status?.toLowerCase() === "active").length,
-        cancelled: dateFilteredReservations.filter((r) => r.status?.toLowerCase() === "cancelled").length,
+    const isUpcomingView = selectedDate
+        ? new Date(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate()) >
+            new Date(currentTime.getFullYear(), currentTime.getMonth(), currentTime.getDate())
+        : selectedDateCategory === "future";
+
+    const matchesStatus = (reservation: Reservation, status: string) => {
+        switch (status) {
+            case "active":
+                return reservation.status?.toLowerCase() === "active" &&
+                    (reservation.attendanceStatus ?? "pending") === "pending";
+            case "present":
+                return reservation.attendanceStatus === "present";
+            case "not_present":
+                return reservation.status?.toLowerCase() === "no_show" || reservation.attendanceStatus === "not_present";
+            default:
+                return reservation.status?.toLowerCase() === status;
+        }
     };
+
+    const statusOptions = [
+        { key: "active", label: "Active" },
+        { key: "cancelled", label: "Cancelled" },
+        ...(!isUpcomingView
+            ? [
+                { key: "present", label: "Present" },
+                { key: "not_present", label: "Not present" },
+            ]
+            : []),
+    ];
+
+    const statusCounts = Object.fromEntries(
+        statusOptions.map(({ key }) => [key, dateFilteredReservations.filter((r) => matchesStatus(r, key)).length]),
+    );
 
     const filteredReservations = useMemo(() => {
         let filtered = dateFilteredReservations;
         if (selectedStatus) {
-            filtered = filtered.filter((r) => r.status?.toLowerCase() === selectedStatus.toLowerCase());
+            filtered = filtered.filter((r) => matchesStatus(r, selectedStatus));
         }
         return filtered;
     }, [dateFilteredReservations, selectedStatus]);
@@ -145,17 +167,25 @@ function ManageReservation() {
         return map;
     }, [reservations]);
 
-    const handleStatusChange = async (reservationId: string, newStatus: string) => {
+    const handleReservationUpdate = async (
+        reservationId: string,
+        updates: ReservationStatusUpdates,
+    ) => {
         try {
             setUpdatingId(reservationId);
-            await updateReservation(reservationId, { status: newStatus });
+            await updateReservation(reservationId, updates);
 
             setReservations((prev) =>
-                prev.map((r) => (r._id === reservationId ? { ...r, status: newStatus } : r))
+                prev.map((r) => (r._id === reservationId ? { ...r, ...updates } : r))
             );
 
             if (selectedReservation?._id === reservationId) {
-                setSelectedReservation({ ...selectedReservation, status: newStatus });
+                setSelectedReservation({ ...selectedReservation, ...updates });
+            }
+            if (updates.attendanceStatus === "present") {
+                setSelectedStatus("present");
+            } else if (updates.status === "no_show") {
+                setSelectedStatus("not_present");
             }
             setUpdatingId(null);
         } catch (err) {
@@ -164,10 +194,45 @@ function ManageReservation() {
         }
     };
 
+    const requestStatusChange = (reservation: Reservation, updates: ReservationStatusUpdates) => {
+        if (updates.attendanceStatus === "present") {
+            setPendingStatusChange({
+                reservationId: reservation._id,
+                updates,
+                title: "Confirm guest present",
+                description: `Mark ${reservation.name} as present for this reservation?`,
+                confirmLabel: "Mark Present",
+                isDestructive: false,
+            });
+            return;
+        }
+
+        if (updates.status === "no_show") {
+            setPendingStatusChange({
+                reservationId: reservation._id,
+                updates,
+                title: "Confirm guest not present",
+                description: `Close ${reservation.name}'s reservation as not present? The table will become available.`,
+                confirmLabel: "Mark Not Present",
+                isDestructive: true,
+            });
+            return;
+        }
+
+        setPendingStatusChange({
+            reservationId: reservation._id,
+            updates,
+            title: "Cancel reservation",
+            description: `Cancel ${reservation.name}'s reservation?`,
+            confirmLabel: "Cancel Reservation",
+            isDestructive: true,
+        });
+    };
+
     const openModal = async (reservation: Reservation) => {
         try {
             const detailedData = await fetchReservation(reservation._id);
-            setSelectedReservation(detailedData.data || detailedData);
+            setSelectedReservation(detailedData.data);
         } catch {
             setSelectedReservation(reservation);
         }
@@ -179,9 +244,13 @@ function ManageReservation() {
         const activeRing = isActive ? "ring-2 ring-[#ff9900] ring-offset-1 shadow-lg" : "";
         switch (status.toLowerCase()) {
             case "active":
+            case "present":
                 return `${base} bg-green-100 text-green-800 border-green-200 hover:bg-green-200 ${activeRing}`;
             case "cancelled":
                 return `${base} bg-red-100 text-red-800 border-red-200 hover:bg-red-200 ${activeRing}`;
+            case "no_show":
+            case "not_present":
+                return `${base} bg-amber-100 text-amber-800 border-amber-200 hover:bg-amber-200 ${activeRing}`;
             default:
                 return `${base} bg-gray-100 text-gray-600 border-gray-200 hover:bg-gray-200 ${activeRing}`;
         }
@@ -189,6 +258,18 @@ function ManageReservation() {
 
     const isPastReservation = (reservation: Reservation) => {
         return categorizeByDate(reservation) === "past";
+    };
+
+    const getReservationStart = (reservation: Reservation) => {
+        const [year, month, day] = reservation.date.split("-").map(Number);
+        const [hours, minutes] = reservation.time.split(":").map(Number);
+        return new Date(year, month - 1, day, hours, minutes);
+    };
+
+    const isReservationInProgress = (reservation: Reservation) => {
+        const start = getReservationStart(reservation);
+        const end = new Date(start.getTime() + 60 * 60 * 1000);
+        return currentTime >= start && currentTime < end;
     };
 
     // Calendar helpers
@@ -233,11 +314,19 @@ function ManageReservation() {
     const handleCategoryPillClick = (key: "past" | "today" | "future") => {
         setSelectedDate(null);
         setSelectedDateCategory(key);
+        if (key === "future" && (selectedStatus === "present" || selectedStatus === "not_present")) {
+            setSelectedStatus(null);
+        }
     };
 
     const handleDateSelect = (date: Date) => {
         setSelectedDate(date);
         setShowCalendar(false);
+        const selectedDay = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+        const todayDate = new Date(currentTime.getFullYear(), currentTime.getMonth(), currentTime.getDate());
+        if (selectedDay > todayDate && (selectedStatus === "present" || selectedStatus === "not_present")) {
+            setSelectedStatus(null);
+        }
         // keep calendar month on selected date
         setCalendarMonth(new Date(date.getFullYear(), date.getMonth(), 1));
     };
@@ -265,9 +354,12 @@ function ManageReservation() {
                             Reservation Management
                         </span>
                     </div>
-                    <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-gray-900 leading-tight">
-                        Manage <span className="text-[#ff9900]">Reservations</span>
-                    </h1>
+                    <div className="flex items-center gap-3">
+                        <DashboardBackButton />
+                        <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-gray-900 leading-tight">
+                            Manage <span className="text-[#ff9900]">Reservations</span>
+                        </h1>
+                    </div>
                     <p className="text-lg text-gray-600 mt-2 max-w-2xl">
                         View and manage all table reservations in one place.
                     </p>
@@ -443,7 +535,7 @@ function ManageReservation() {
                             Reservation Status
                         </h2>
                         <div className="flex flex-wrap gap-3">
-                            {["active", "cancelled"].map((status) => (
+                            {statusOptions.map(({ key: status, label }) => (
                                 <button
                                     key={status}
                                     onClick={() =>
@@ -451,9 +543,9 @@ function ManageReservation() {
                                     }
                                     className={statusPillStyle(status, selectedStatus === status)}
                                 >
-                                    {status.charAt(0).toUpperCase() + status.slice(1)}{" "}
+                                    {label}{" "}
                                     <span className="ml-1 font-bold">
-                                        ({statusCounts[status as keyof typeof statusCounts]})
+                                        ({statusCounts[status] ?? 0})
                                     </span>
                                 </button>
                             ))}
@@ -541,8 +633,12 @@ function ManageReservation() {
                                                 <span className="text-xs font-semibold text-gray-700">
                                                     {reservation.status === "cancelled"
                                                         ? "Cancelled"
+                                                        : reservation.status === "no_show"
+                                                            ? "Closed: Not present"
+                                                            : reservation.attendanceStatus === "present"
+                                                                ? "Present"
                                                         : reservation.status === "active"
-                                                            ? "Completed"
+                                                            ? "Outcome not recorded"
                                                             : reservation.status}
                                                 </span>
                                             </div>
@@ -583,7 +679,9 @@ function ManageReservation() {
                                                     <div className={`rounded-lg p-3 ${isPast ? "bg-gray-200" : "bg-gray-50"}`}>
                                                         <p className={`text-xs font-semibold uppercase ${isPast ? "text-gray-500" : "text-gray-500"}`}>Table</p>
                                                         <p className={`text-sm font-bold mt-1 ${isPast ? "text-gray-700" : "text-gray-900"}`}>
-                                                            {reservation.tableNumber ? `#${reservation.tableNumber}` : "Not assigned"}
+                                                            {reservation.tableNumbers?.length
+                                                                ? reservation.tableNumbers.map((tableNumber) => `#${tableNumber}`).join(", ")
+                                                                : reservation.tableNumber ? `#${reservation.tableNumber}` : "Not assigned"}
                                                         </p>
                                                     </div>
                                                 </div>
@@ -595,16 +693,41 @@ function ManageReservation() {
                                             </div>
                                         </div>
 
-                                        {/* Status Actions - Only show for active future/today reservations, not past */}
+                                        {/* Status Actions */}
                                         {!isPast && reservation.status?.toLowerCase() === "active" && (selectedDateCategory === "future" || selectedDateCategory === "today" || selectedDate) && (
                                             <div className="mt-4 pt-4 border-t border-gray-200 flex flex-wrap gap-2 justify-between">
-                                                <button
-                                                    onClick={() => handleStatusChange(reservation._id, "cancelled")}
-                                                    disabled={updatingId === reservation._id}
-                                                    className="px-3 py-1.5 bg-red-100 text-red-800 rounded-lg hover:bg-red-200 transition-all duration-200 font-semibold text-sm disabled:opacity-50 cursor-pointer"
-                                                >
-                                                    {updatingId === reservation._id ? "Cancelling..." : "Cancel Reservation"}
-                                                </button>
+                                                <div className="flex flex-wrap gap-2">
+                                                    {isReservationInProgress(reservation) && (reservation.attendanceStatus ?? "pending") === "pending" ? (
+                                                        <>
+                                                            <button
+                                                                onClick={() => requestStatusChange(reservation, { attendanceStatus: "present" })}
+                                                                disabled={updatingId === reservation._id}
+                                                                className="px-3 py-1.5 bg-green-100 text-green-800 rounded-lg hover:bg-green-200 transition-all duration-200 font-semibold text-sm disabled:opacity-50 cursor-pointer"
+                                                            >
+                                                                {updatingId === reservation._id ? "Saving..." : "Present"}
+                                                            </button>
+                                                            <button
+                                                                onClick={() => requestStatusChange(reservation, { status: "no_show" })}
+                                                                disabled={updatingId === reservation._id}
+                                                                className="px-3 py-1.5 bg-red-100 text-red-800 rounded-lg hover:bg-red-200 transition-all duration-200 font-semibold text-sm disabled:opacity-50 cursor-pointer"
+                                                            >
+                                                                Not present
+                                                            </button>
+                                                        </>
+                                                    ) : currentTime < getReservationStart(reservation) ? (
+                                                        <button
+                                                            onClick={() => requestStatusChange(reservation, { status: "cancelled" })}
+                                                            disabled={updatingId === reservation._id}
+                                                            className="px-3 py-1.5 bg-red-100 text-red-800 rounded-lg hover:bg-red-200 transition-all duration-200 font-semibold text-sm disabled:opacity-50 cursor-pointer"
+                                                        >
+                                                            {updatingId === reservation._id ? "Cancelling..." : "Cancel Reservation"}
+                                                        </button>
+                                                    ) : reservation.attendanceStatus === "present" ? (
+                                                        <span className="px-3 py-1.5 bg-green-100 text-green-800 rounded-lg font-semibold text-sm">
+                                                            Present
+                                                        </span>
+                                                    ) : null}
+                                                </div>
                                                 <button
                                                     onClick={() => openModal(reservation)}
                                                     className="flex items-center justify-center bg-[#ff9900] hover:bg-[#ff8800] text-white gap-2 px-4 py-2 rounded-lg transition-all duration-200 font-semibold text-sm cursor-pointer"
@@ -694,7 +817,9 @@ function ManageReservation() {
                                             <div>
                                                 <p className="text-xs text-gray-500 font-semibold uppercase">Table</p>
                                                 <p className="text-sm font-bold text-gray-900 mt-1">
-                                                    {selectedReservation.tableNumber ? `#${selectedReservation.tableNumber}` : "Not assigned"}
+                                                    {selectedReservation.tableNumbers?.length
+                                                        ? selectedReservation.tableNumbers.map((tableNumber) => `#${tableNumber}`).join(", ")
+                                                        : selectedReservation.tableNumber ? `#${selectedReservation.tableNumber}` : "Not assigned"}
                                                 </p>
                                             </div>
                                         </div>
@@ -731,8 +856,7 @@ function ManageReservation() {
                                 {!isPastReservation(selectedReservation) && selectedReservation.status?.toLowerCase() === "active" && (selectedDateCategory === "future" || selectedDateCategory === "today" || selectedDate) && (
                                     <button
                                         onClick={() => {
-                                            handleStatusChange(selectedReservation._id, "cancelled");
-                                            setIsModalOpen(false);
+                                            requestStatusChange(selectedReservation, { status: "cancelled" });
                                         }}
                                         disabled={updatingId === selectedReservation._id}
                                         className="px-4 py-2 bg-red-100 text-red-800 rounded-lg hover:bg-red-200 transition font-semibold disabled:opacity-50 cursor-pointer"
@@ -746,6 +870,53 @@ function ManageReservation() {
                                 className="px-6 py-2 bg-gray-300 text-gray-900 rounded-lg hover:bg-gray-400 transition font-semibold cursor-pointer"
                             >
                                 Close
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {pendingStatusChange && (
+                <div
+                    className="fixed inset-0 z-60 flex items-center justify-center bg-black/50 p-4"
+                    onClick={() => setPendingStatusChange(null)}
+                >
+                    <div
+                        role="alertdialog"
+                        aria-modal="true"
+                        aria-labelledby="status-confirm-title"
+                        aria-describedby="status-confirm-description"
+                        className="w-full max-w-md rounded-xl bg-white p-6 shadow-2xl"
+                        onClick={(event) => event.stopPropagation()}
+                    >
+                        <h2 id="status-confirm-title" className="text-xl font-bold text-gray-900">
+                            {pendingStatusChange.title}
+                        </h2>
+                        <p id="status-confirm-description" className="mt-3 text-sm text-gray-600">
+                            {pendingStatusChange.description}
+                        </p>
+                        <div className="mt-6 flex justify-end gap-3">
+                            <button
+                                type="button"
+                                onClick={() => setPendingStatusChange(null)}
+                                className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 cursor-pointer"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    const change = pendingStatusChange;
+                                    setPendingStatusChange(null);
+                                    void handleReservationUpdate(change.reservationId, change.updates);
+                                }}
+                                disabled={updatingId === pendingStatusChange.reservationId}
+                                className={`rounded-lg px-4 py-2 text-sm font-semibold text-white disabled:opacity-50 ${pendingStatusChange.isDestructive
+                                    ? "bg-red-600 hover:bg-red-700"
+                                    : "bg-green-700 hover:bg-green-800"
+                                    } cursor-pointer`}
+                            >
+                                {pendingStatusChange.confirmLabel}
                             </button>
                         </div>
                     </div>

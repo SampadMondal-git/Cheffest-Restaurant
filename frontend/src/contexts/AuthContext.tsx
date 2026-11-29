@@ -158,7 +158,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         try {
           const response = await getUserDetailsByToken(storedToken);
           setToken(storedToken);
-          setUser(response?.data ?? response?.user ?? response);
+          setUser({
+            ...response.data,
+            id: response.data.id ?? response.data._id,
+          });
           scheduleAutoLogout(storedToken);
         } catch (err) {
           console.error("Failed to restore auth from token", err);

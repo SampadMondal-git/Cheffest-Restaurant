@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { AlertTriangle, X } from "lucide-react";
 import { fetchReservation, updateReservation } from "../../api/manageReservation";
+import { isAxiosError } from "axios";
 
 const EditReservation = () => {
     const { id } = useParams();
@@ -13,7 +14,7 @@ const EditReservation = () => {
         phone: "",
         date: "",
         time: "",
-        person: "",
+        person: 1,
     });
 
     const [status, setStatus] = useState<string | null>(null);
@@ -87,9 +88,12 @@ const EditReservation = () => {
             await updateReservation(id!, form);
             alert("Reservation updated successfully.");
             navigate(`/reservations/${id}`);
-        } catch (err: any) {
+        } catch (err: unknown) {
             console.error(err);
-            setError(err?.response?.data?.message || "Update failed. Please try again.");
+            const message = isAxiosError<{ message?: string }>(err)
+                ? err.response?.data?.message
+                : undefined;
+            setError(message || "Update failed. Please try again.");
         } finally {
             setLoading(false);
         }
@@ -103,9 +107,12 @@ const EditReservation = () => {
             setStatus("cancelled");
             setIsCancelModalOpen(false);
             navigate("/reservations");
-        } catch (err: any) {
+        } catch (err: unknown) {
             console.error(err);
-            setError(err?.response?.data?.message || "Cancellation failed. Please try again.");
+            const message = isAxiosError<{ message?: string }>(err)
+                ? err.response?.data?.message
+                : undefined;
+            setError(message || "Cancellation failed. Please try again.");
         } finally {
             setCancelling(false);
         }

@@ -17,6 +17,7 @@ The frontend brings the restaurant together in one responsive application:
 - Searchable and filterable menu browsing with item details and reviews
 - Cart, checkout, reservation, contact, and feedback flows
 - Customer accounts with profiles, orders, reservations, and password recovery
+- Live table availability and party-size-aware reservation selection
 - Admin, cashier, head chef, and management workspaces
 - Route-level lazy loading, cached menu requests, image lazy loading, and skeleton states
 
@@ -150,8 +151,8 @@ The production build runs `tsc -b` before bundling, so type errors fail the buil
 | `/manage-items` | Create and manage menu items |
 | `/manage-orders` | Process incoming orders |
 | `/manage-reservations` | Manage reservations |
+| `/manage-communications` | Manage contact messages and feedback |
 | `/users` | Manage users |
-| `/messages` | Review contact and feedback messages |
 | `/revenue-dashboard` | Revenue analytics |
 | `/cashier-dashboard` | Cashier workspace |
 | `/headchef-dashboard` | Head chef workspace |
@@ -251,3 +252,10 @@ Also check the affected flow manually:
 
 - [Full project README](../README.md)
 - [Backend README](../backend/README.md)
+
+## Author
+
+- **Sampad Mondal**
+- GitHub: [SampadMondal-git](https://github.com/SampadMondal-git)
+
+Copyright © 2026 Sampad Mondal. All rights reserved unless a repository license states otherwise.

@@ -10,7 +10,7 @@ const createOrder = (overrides = {}) => ({
   sGst: 60,
   serviceCharge: 80,
   createdAt: new Date('2026-08-01T12:00:00.000Z'),
-  payment: [{ method: 'card' }],
+  payment: [{ method: 'card', status: 'paid' }],
   orderType: 'dine-in',
   ...overrides,
 });
@@ -24,7 +24,8 @@ test('normalizes payment methods to the supported labels', () => {
 test('builds a dashboard payload with revenue, tax, and best-performing day data', () => {
   const orders = [
     createOrder({ totalAmount: 1200, createdAt: new Date('2026-08-01T12:00:00.000Z') }),
-    createOrder({ totalAmount: 900, createdAt: new Date('2026-08-02T12:00:00.000Z'), payment: [{ method: 'cash' }], orderType: 'delivery' }),
+    createOrder({ totalAmount: 900, createdAt: new Date('2026-08-02T12:00:00.000Z'), payment: [{ method: 'cash', status: 'paid' }], orderType: 'delivery' }),
+    createOrder({ totalAmount: 500, createdAt: new Date('2026-08-02T12:00:00.000Z'), payment: [{ method: 'cash', status: 'pending' }] }),
   ];
 
   const result = buildRevenueDashboardData(orders, { range: 'custom', startDate: '2026-08-01', endDate: '2026-08-02' });
@@ -33,6 +34,7 @@ test('builds a dashboard payload with revenue, tax, and best-performing day data
   assert.equal(result.taxSummary.subtotal, 1700);
   assert.equal(result.taxSummary.totalTaxCollected, 400);
   assert.equal(result.paymentBreakdown.length, 2);
+  assert.equal(result.paymentBreakdown.find((payment) => payment.label === 'Cash')?.amount, 900);
   assert.equal(result.bestPerformingDays.topDays[0].date, '2026-08-01');
 });
 
@@ -41,13 +43,14 @@ test('builds monthly export rows with served and cancelled order counts', () => 
     createOrder({ totalAmount: 1200, createdAt: new Date('2026-08-01T12:00:00.000Z') }),
     createOrder({ status: 'cancelled', totalAmount: 900, createdAt: new Date('2026-08-02T12:00:00.000Z') }),
     createOrder({ status: 'pending', totalAmount: 700, createdAt: new Date('2026-08-03T12:00:00.000Z') }),
+    createOrder({ totalAmount: 500, payment: [{ method: 'cash', status: 'pending' }], createdAt: new Date('2026-08-04T12:00:00.000Z') }),
   ];
 
   const [row] = buildMonthlyRevenueRows(orders, { range: 'custom', startDate: '2026-08-01', endDate: '2026-08-31' });
 
   assert.equal(row.totalRevenue, 1200);
-  assert.equal(row.totalOrders, 3);
-  assert.equal(row.servedOrders, 1);
+  assert.equal(row.totalOrders, 4);
+  assert.equal(row.servedOrders, 2);
   assert.equal(row.cancelledOrders, 1);
   assert.equal(row.averageOrderValue, 1200);
 });

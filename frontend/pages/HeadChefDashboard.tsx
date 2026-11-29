@@ -17,7 +17,7 @@ import {
 
 interface OrderItem {
   _id?: string;
-  item?: string;
+  item?: string | { name: string };
   nameAtOrder?: string;
   priceAtOrder?: number;
   quantity?: number;
@@ -28,6 +28,7 @@ interface Order {
   orderNumber: string;
   status: string;
   tableNumber: number;
+  specialInstructions?: string;
   totalAmount: number;
   items: OrderItem[];
   payment: Array<{ status?: string }>;
@@ -103,9 +104,7 @@ export default function HeadChefDashboard() {
     try {
       setLoading(true);
       const resp = await getAllOrders();
-      const data = resp.data || resp.orders || resp;
-      const arr = Array.isArray(data) ? data : data?.orders || [];
-      setOrders(arr);
+      setOrders(resp.data);
       setError(null);
     } catch (err) {
       console.error(err);
@@ -283,9 +282,37 @@ export default function HeadChefDashboard() {
                     </span>
                   </div>
 
-                  <p className="mb-4 text-sm text-gray-600">
-                    {order.items?.length || 0} item{order.items?.length !== 1 ? "s" : ""}
-                  </p>
+                  <div className="mb-4 rounded-lg border border-gray-200 bg-gray-50 p-3">
+                    <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-gray-500">
+                      Items to prepare
+                    </p>
+                    {order.items?.length ? (
+                      <ul className="space-y-2">
+                        {order.items.map((item, index) => (
+                          <li
+                            key={item._id || `${item.nameAtOrder || item.item}-${index}`}
+                            className="flex items-start gap-2 text-sm text-gray-800"
+                          >
+                            <span className="min-w-8 rounded bg-white px-1.5 py-0.5 text-center font-bold text-[#c66b00]">
+                              {item.quantity ?? 1}×
+                            </span>
+                            <span className="font-medium">
+                              {item.nameAtOrder || "Item name unavailable"}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="text-sm text-gray-500">No item details available</p>
+                    )}
+                  </div>
+
+                  {order.specialInstructions && (
+                    <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2">
+                      <p className="text-xs font-semibold uppercase text-amber-800">Special instructions</p>
+                      <p className="mt-1 whitespace-pre-wrap text-sm text-gray-700">{order.specialInstructions}</p>
+                    </div>
+                  )}
 
                   {/* Status chips with status-specific highlight border */}
                   <div>

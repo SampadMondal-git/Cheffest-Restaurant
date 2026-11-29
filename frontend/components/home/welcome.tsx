@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import restaurant from '../../src/assets/resturant-image/restaurant-image.jpg';
+import restaurant from '../../src/assets/restaurant-image/restaurant-image.jpg';
 
 function Welcome({ title }: { title: string }) {
     const establishedYear: number = 2017;
