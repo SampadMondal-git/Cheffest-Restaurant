@@ -403,10 +403,16 @@ function ManageCommunications() {
 										<dt className="text-xs font-medium uppercase text-gray-500">Email</dt>
 										<dd className="mt-1 break-all text-gray-800">{selectedRecord.email}</dd>
 									</div>
-									{selectedRecord.phone && (
+									{kind === "contact" && selectedRecord.phone && (
 										<div>
 											<dt className="text-xs font-medium uppercase text-gray-500">Phone</dt>
 											<dd className="mt-1 text-gray-800">{selectedRecord.phone}</dd>
+										</div>
+									)}
+									{kind === "feedback" && selectedRecord.city && (
+										<div>
+											<dt className="text-xs font-medium uppercase text-gray-500">City</dt>
+											<dd className="mt-1 text-gray-800">{selectedRecord.city}</dd>
 										</div>
 									)}
 								</dl>

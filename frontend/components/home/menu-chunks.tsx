@@ -8,8 +8,6 @@ import {
     IndianRupee,
     Eye,
     ShoppingCart,
-    Leaf,
-    Drumstick,
     CircleCheck,
     CircleOff,
     Send,
@@ -323,7 +321,11 @@ function Menu() {
                         )}
                         {dietType === "non-veg" && (
                             <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border-2 border-red-500 bg-white px-3 py-1.5 text-xs font-bold text-red-700 shadow-sm">
-                                <Drumstick size={13} />
+                                <span className="flex size-4 items-center justify-center rounded-sm border-2 border-red-600">
+                                    <svg aria-hidden="true" viewBox="0 0 16 16" className="size-2.5 fill-red-600">
+                                        <path d="M8 3 13 12H3L8 3Z" />
+                                    </svg>
+                                </span>
                                 Non-Veg
                             </span>
                         )}
@@ -567,9 +569,21 @@ function Menu() {
                                                         }`}
                                                 >
                                                     {selectedItem.type === "non-veg" ? (
-                                                        <><Drumstick size={12} className="sm:size-3.5" /> Non-Veg</>
+                                                        <>
+                                                            <span className="flex size-4 items-center justify-center rounded-sm border-2 border-red-600">
+                                                                <svg aria-hidden="true" viewBox="0 0 16 16" className="size-2.5 fill-red-600">
+                                                                    <path d="M8 3 13 12H3L8 3Z" />
+                                                                </svg>
+                                                            </span>
+                                                            Non-Veg
+                                                        </>
                                                     ) : selectedItem.type === "veg" ? (
-                                                        <><Leaf size={12} className="sm:size-3.5" /> Veg</>
+                                                        <>
+                                                            <span className="flex size-4 items-center justify-center rounded-sm border-2 border-green-600">
+                                                                <span className="size-1.5 rounded-full bg-green-600" />
+                                                            </span>
+                                                            Veg
+                                                        </>
                                                     ) : selectedItem.category === "drink" ? (
                                                         <><CupSoda size={12} className="sm:size-3.5" /> Drink</>
                                                     ) : (

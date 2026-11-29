@@ -208,36 +208,44 @@ function TimePicker({
     return () => document.removeEventListener("mousedown", handler);
   }, []);
 
+  const period = hour >= 12 ? "PM" : "AM";
+  const displayHour = hour % 12 || 12;
+  const hours = Array.from({ length: 12 }, (_, i) => i + 1);
+  const minutes = [0, 15, 30, 45];
+
   const updateTime = (newHour: number, newMinute: number) => {
-    newHour = Math.max(0, Math.min(23, newHour));
-    newMinute = Math.max(0, Math.min(59, newMinute));
     const hh = String(newHour).padStart(2, "0");
     const mm = String(newMinute).padStart(2, "0");
     onChange(`${hh}:${mm}`);
   };
 
-  const handleHourChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.value === "") return;
-    let newHour = Number(e.target.value);
-    if (Number.isNaN(newHour)) return;
-    if (newHour > 23) newHour = 23;
-    if (newHour < 0) newHour = 0;
+  const selectHour = (selectedHour: number) => {
+    const newHour =
+      period === "PM"
+        ? selectedHour === 12
+          ? 12
+          : selectedHour + 12
+        : selectedHour === 12
+          ? 0
+          : selectedHour;
     updateTime(newHour, minute);
   };
 
-  const handleMinuteChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.value === "") return;
-    let newMinute = Number(e.target.value);
-    if (Number.isNaN(newMinute)) return;
-    if (newMinute > 59) newMinute = 59;
-    if (newMinute < 0) newMinute = 0;
-    updateTime(hour, newMinute);
+  const selectPeriod = (selectedPeriod: "AM" | "PM") => {
+    if (selectedPeriod === period) return;
+    const newHour =
+      selectedPeriod === "PM"
+        ? displayHour === 12
+          ? 12
+          : displayHour + 12
+        : displayHour === 12
+          ? 0
+          : displayHour;
+    updateTime(newHour, minute);
   };
 
   const formatTime = () => {
     if (!value) return "Select time";
-    const displayHour = hour % 12 || 12;
-    const period = hour >= 12 ? "PM" : "AM";
     return `${displayHour}:${String(minute).padStart(2, "0")} ${period}`;
   };
 
@@ -246,6 +254,8 @@ function TimePicker({
       <button
         type="button"
         onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        aria-haspopup="dialog"
         className={`w-full pl-10 pr-4 py-4 text-left bg-white rounded-lg border border-gray-300 focus:outline-none ${
           value ? "text-gray-800" : "text-gray-400"
         }`}
@@ -256,64 +266,80 @@ function TimePicker({
 
       {open && (
         <PickerPopup onClose={() => setOpen(false)}>
-          <div className="w-full">
-            <p className="text-sm font-semibold text-gray-700 text-center mb-4">
-              Select time
+          <div
+            className="w-full"
+            role="dialog"
+            aria-label="Choose reservation time"
+          >
+            <div className="mb-3 flex items-center justify-between">
+              <p className="text-sm font-bold text-gray-800">Select time</p>
+              <div className="rounded-lg bg-gray-100 p-1">
+                {(["AM", "PM"] as const).map((option) => (
+                  <button
+                    key={option}
+                    type="button"
+                    onClick={() => selectPeriod(option)}
+                    className={`rounded-md px-2.5 py-1 text-xs font-bold transition cursor-pointer ${
+                      period === option
+                        ? "bg-[#ff9900] text-white shadow-sm"
+                        : "text-gray-500 hover:text-gray-800"
+                    }`}
+                  >
+                    {option}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.18em] text-gray-400">
+              Hour
             </p>
-            <div className="flex items-center justify-center gap-3">
-              <div className="flex flex-col items-center">
-                <input
-                  type="number"
-                  min="0"
-                  max="23"
-                  value={String(hour).padStart(2, "0")}
-                  onChange={handleHourChange}
-                  className="
-                    w-16 h-12 text-center text-xl font-semibold text-gray-800
-                    bg-gray-50 rounded-lg border border-gray-200
-                    focus:outline-none focus:border-[#ff9900]
-                    [appearance:textfield]
-                    [&::-webkit-inner-spin-button]:appearance-none
-                    [&::-webkit-outer-spin-button]:appearance-none
-                  "
-                />
-                <span className="text-[9px] text-gray-400 mt-1.5">HOUR</span>
-              </div>
-              <span className="text-2xl font-bold text-gray-400 mb-4">:</span>
-              <div className="flex flex-col items-center">
-                <input
-                  type="number"
-                  min="0"
-                  max="59"
-                  value={String(minute).padStart(2, "0")}
-                  onChange={handleMinuteChange}
-                  className="
-                    w-16 h-12 text-center text-xl font-semibold text-gray-800
-                    bg-gray-50 rounded-lg border border-gray-200
-                    focus:outline-none focus:border-[#ff9900]
-                    [appearance:textfield]
-                    [&::-webkit-inner-spin-button]:appearance-none
-                    [&::-webkit-outer-spin-button]:appearance-none
-                  "
-                />
-                <span className="text-[9px] text-gray-400 mt-1.5">MINUTE</span>
-              </div>
+            <div className="grid grid-cols-6 gap-1.5">
+              {hours.map((selectedHour) => (
+                <button
+                  key={selectedHour}
+                  type="button"
+                  onClick={() => selectHour(selectedHour)}
+                  className={`h-9 rounded-md text-sm font-semibold transition cursor-pointer ${
+                    displayHour === selectedHour
+                      ? "bg-[#ff9900] text-white shadow-sm"
+                      : "bg-gray-50 text-gray-700 hover:bg-orange-50 hover:text-[#ff9900]"
+                  }`}
+                >
+                  {selectedHour}
+                </button>
+              ))}
             </div>
-            <div className="mt-4 pt-3 border-t border-gray-100 text-center">
-              <span className="text-sm text-gray-400">Selected: </span>
-              <span className="text-sm font-semibold text-[#ff9900]">
-                {formatTime()}
-              </span>
+
+            <p className="mb-2 mt-3 text-[10px] font-bold uppercase tracking-[0.18em] text-gray-400">
+              Minute
+            </p>
+            <div className="grid grid-cols-4 gap-1.5">
+              {minutes.map((selectedMinute) => (
+                <button
+                  key={selectedMinute}
+                  type="button"
+                  onClick={() => updateTime(hour, selectedMinute)}
+                  className={`h-9 rounded-md text-sm font-semibold tabular-nums transition cursor-pointer ${
+                    minute === selectedMinute
+                      ? "bg-gray-900 text-white"
+                      : "bg-gray-50 text-gray-700 hover:bg-orange-50 hover:text-[#ff9900]"
+                  }`}
+                >
+                  {String(selectedMinute).padStart(2, "0")}
+                </button>
+              ))}
             </div>
+
             <button
               type="button"
               onClick={() => setOpen(false)}
               className="
-                w-full mt-3 py-2 rounded-lg bg-[#ff9900] text-white text-sm
-                font-semibold hover:bg-[#ff8800] transition cursor-pointer
+                w-full mt-3 py-2.5 rounded-lg bg-[#ff9900] text-white text-sm
+                font-bold hover:bg-[#ff8800] transition cursor-pointer
               "
             >
-              Done
+              Set time · {formatTime()}
             </button>
           </div>
         </PickerPopup>
@@ -444,7 +470,8 @@ function Reservation() {
 
       <div className="absolute inset-0 bg-black/40"></div>
 
-      <div className="relative form bg-white/25 backdrop-blur-[1px] p-6 md:p-12 min-h-130 shadow-[0_20px_60px_rgba(0,0,0,0.35)] flex justify-center items-center">
+      {/* Card: added w-full max-w-3xl so it actually expands; heights untouched */}
+      <div className="relative form w-full max-w-3xl bg-white/25 backdrop-blur-[1px] p-6 md:p-12 min-h-130 shadow-[0_20px_60px_rgba(0,0,0,0.35)] flex justify-center items-center">
         <form
           className="flex flex-col items-center gap-6 w-full max-w-3xl"
           onSubmit={handleSubmit}

@@ -41,7 +41,11 @@ export const postReview = async (req, res) => {
             reviewCount: reviews.length,
         });
 
-        res.status(201).json({ message: "Review added", averageRating: average });
+        res.status(201).json({
+            message: "Review added",
+            averageRating: Number(average),
+            reviewCount: reviews.length,
+        });
     } catch (error) {
         console.error("Post review error:", error);
         return res.status(500).json({ message: "Internal server error" });

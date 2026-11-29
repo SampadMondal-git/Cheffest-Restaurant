@@ -8,6 +8,14 @@ export type ContactFormData = {
   message: string;
 };
 
+export type FeedbackFormData = {
+  name: string;
+  email: string;
+  city?: string;
+  subject: string;
+  message: string;
+};
+
 export type Testimonial = {
   name: string;
   city?: string;
@@ -28,7 +36,7 @@ export const sendMessage = async (data: ContactFormData) => {
   return response.data;
 };
 
-export const sendFeedback = async (data: ContactFormData) => {
+export const sendFeedback = async (data: FeedbackFormData) => {
   const response = await apiClient.post("/feedback/add-feedback", data, {
     withCredentials: true,
   });

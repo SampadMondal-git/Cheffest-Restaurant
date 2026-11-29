@@ -8,8 +8,6 @@ import {
   IndianRupee,
   Eye,
   ShoppingCart,
-  Leaf,
-  Drumstick,
   CircleCheck,
   CircleOff,
   Send,
@@ -43,6 +41,10 @@ type Review = {
   user?: { name: string };
   createdAt: string;
 };
+
+const compareByRatingAndReviewCount = (a: Item, b: Item) =>
+  (b.averageRating ?? 0) - (a.averageRating ?? 0) ||
+  (b.reviewCount ?? 0) - (a.reviewCount ?? 0);
 
 let cachedPopularDishes: Item[] | null = null;
 
@@ -104,7 +106,7 @@ const ReviewsSection = ({
   onReviewAdded,
 }: {
   itemId: string;
-  onReviewAdded: (newCount: number) => void;
+  onReviewAdded: (averageRating: number, reviewCount: number) => void;
 }) => {
   const [reviews, setReviews] = useState<Review[]>([]);
   const [reviewsLoading, setReviewsLoading] = useState(true);
@@ -141,9 +143,9 @@ const ReviewsSection = ({
     if (!newRating) return;
     try {
       setSubmitting(true);
-      await postReview(itemId, newRating, newComment.trim());
+      const result = await postReview(itemId, newRating, newComment.trim());
       await fetchReviews();
-      onReviewAdded(reviews.length + 1);
+      onReviewAdded(Number(result.averageRating), result.reviewCount);
       setNewRating(0);
       setNewComment("");
     } catch {
@@ -271,18 +273,26 @@ function PopularDishes() {
   const popularItems = useMemo(
     () =>
       [...items]
-        .sort((a, b) => (b.averageRating ?? 0) - (a.averageRating ?? 0))
-        .slice(0, 3),
+        .sort(compareByRatingAndReviewCount)
+        .slice(0, 6),
     [items]
   );
 
   const nonVegItems = useMemo(
-    () => items.filter((item) => item.type === "non-veg").slice(0, 3),
+    () =>
+      items
+        .filter((item) => item.type === "non-veg")
+        .sort(compareByRatingAndReviewCount)
+        .slice(0, 6),
     [items]
   );
 
   const vegItems = useMemo(
-    () => items.filter((item) => item.type === "veg").slice(0, 3),
+    () =>
+      items
+        .filter((item) => item.type === "veg")
+        .sort(compareByRatingAndReviewCount)
+        .slice(0, 6),
     [items]
   );
 
@@ -300,17 +310,21 @@ function PopularDishes() {
     setRelatedItems([]);
   }, []);
 
-  const handleReviewAdded = useCallback((itemId: string) => {
+  const handleReviewAdded = useCallback((
+    itemId: string,
+    averageRating: number,
+    reviewCount: number
+  ) => {
+    const updateRating = (item: Item) =>
+      item._id === itemId ? { ...item, averageRating, reviewCount } : item;
+
     setItems((prev) =>
-      prev.map((item) =>
-        item._id === itemId ? { ...item, reviewCount: (item.reviewCount ?? 0) + 1 } : item
-      )
+      prev.map(updateRating)
     );
     setSelectedItem((prev) =>
-      prev && prev._id === itemId
-        ? { ...prev, reviewCount: (prev.reviewCount ?? 0) + 1 }
-        : prev
+      prev ? updateRating(prev) : prev
     );
+    cachedPopularDishes = cachedPopularDishes?.map(updateRating) ?? null;
   }, []);
 
   const renderDishCard = useCallback((item: Item) => {
@@ -323,7 +337,7 @@ function PopularDishes() {
     return (
       <div
         key={item._id}
-        className="group bg-white rounded-xl shadow-md overflow-hidden hover:shadow-xl transition w-full cursor-pointer text-left sm:w-[calc(50%-1rem)] lg:w-100"
+        className="group bg-white rounded-xl shadow-md overflow-hidden hover:shadow-xl transition w-full cursor-pointer text-left"
       >
         <div className="relative">
           <img
@@ -344,7 +358,7 @@ function PopularDishes() {
             <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border-2 border-red-500 bg-white px-3 py-1.5 text-xs font-bold text-red-700 shadow-sm">
               <span className="flex size-4 items-center justify-center rounded-sm border-2 border-red-600">
                 <svg aria-hidden="true" viewBox="0 0 16 16" className="size-2.5 fill-red-600">
-                  <path d="M8 2 14 13H2L8 2Z" />
+                  <path d="M8 3 13 12H3L8 3Z" />
                 </svg>
               </span>
               Non-Veg
@@ -382,10 +396,13 @@ function PopularDishes() {
             {item.description || "Delicious menu item with fresh ingredients."}
           </p>
           <div className="mt-3 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2 text-xs sm:text-sm lg:text-sm text-gray-700">
+            <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm lg:text-sm text-gray-700">
               <StarRating rating={item.averageRating ?? 0} size={16} />
               <span className="font-semibold text-gray-700">
                 {(item.averageRating ?? 0).toFixed(1)}
+              </span>
+              <span className="text-gray-500">
+                ({item.reviewCount ?? 0} {(item.reviewCount ?? 0) === 1 ? "review" : "reviews"})
               </span>
             </div>
             <span className="text-[#ff9900] font-bold text-sm sm:text-base lg:text-base">&#8377; {item.price}</span>
@@ -409,7 +426,7 @@ function PopularDishes() {
         {sectionDescription}
       </p>
 
-      <div className="w-full flex justify-center flex-wrap gap-4 sm:gap-6 lg:gap-8 px-2 sm:px-6 lg:px-24 py-6 sm:py-10 lg:py-12">
+      <div className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8 px-2 sm:px-6 lg:px-24 py-6 sm:py-10 lg:py-12">
         {itemsToShow.length > 0 ? (
           itemsToShow.map(renderDishCard)
         ) : (
@@ -551,9 +568,21 @@ function PopularDishes() {
                         }`}
                       >
                         {selectedItem.type === "non-veg" ? (
-                          <><Drumstick size={14} /> Non-Veg</>
+                          <>
+                            <span className="flex size-4 items-center justify-center rounded-sm border-2 border-red-600">
+                              <svg aria-hidden="true" viewBox="0 0 16 16" className="size-2.5 fill-red-600">
+                                <path d="M8 3 13 12H3L8 3Z" />
+                              </svg>
+                            </span>
+                            Non-Veg
+                          </>
                         ) : selectedItem.type === "veg" ? (
-                          <><Leaf size={14} /> Veg</>
+                          <>
+                            <span className="flex size-4 items-center justify-center rounded-sm border-2 border-green-600">
+                              <span className="size-1.5 rounded-full bg-green-600" />
+                            </span>
+                            Veg
+                          </>
                         ) : selectedItem.category === "drink" ? (
                           <><CupSoda size={14} /> Drink</>
                         ) : (
@@ -623,7 +652,9 @@ function PopularDishes() {
 
                 <ReviewsSection
                   itemId={selectedItem._id}
-                  onReviewAdded={() => handleReviewAdded(selectedItem._id)}
+                  onReviewAdded={(averageRating, reviewCount) =>
+                    handleReviewAdded(selectedItem._id, averageRating, reviewCount)
+                  }
                 />
 
                 {relatedItems.length > 0 && (

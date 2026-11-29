@@ -1,14 +1,13 @@
 import feedbackModel from "../model/feedback.model.js";
 import mongoose from "mongoose";
 import validator from "validator";
-import geoip from "geoip-lite";
 
 export const addFeedback = async (req, res) => {
     try {
         const name = req.body.name?.trim();
         const email = req.body.email?.trim().toLowerCase();
         const subject = req.body.subject?.trim();
-        const phone = req.body.phone?.trim();
+        const city = req.body.city?.trim();
         const message = req.body.message?.trim();
 
         if (!name || !email || !subject || !message) {
@@ -19,17 +18,11 @@ export const addFeedback = async (req, res) => {
             return res.status(400).json({ message: "Invalid email" });
         }
 
-        if (phone && !validator.isMobilePhone(phone, "en-IN")) {
-            return res.status(400).json({ message: "Invalid phone number" });
-        }
-
-        const city = req.ip ? geoip.lookup(req.ip)?.city?.trim() : undefined;
         const feedback = new feedbackModel({
             name,
             city: city || undefined,
             email,
             subject,
-            phone: phone || undefined,
             message,
         });
 

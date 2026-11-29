@@ -1,5 +1,11 @@
 import apiClient from "./apiClient";
 
+type PostReviewResponse = {
+  message: string;
+  averageRating: number;
+  reviewCount: number;
+};
+
 export const getReviewsByItemId = async (itemId: string) => {
   if (!itemId) {
     throw new Error("Item ID is required");
@@ -23,8 +29,12 @@ export const getReviewsByItemId = async (itemId: string) => {
   throw lastError;
 };
 
-export const postReview = async (itemId: string, rating: number, comment: string) => {
-  const response = await apiClient.post(
+export const postReview = async (
+  itemId: string,
+  rating: number,
+  comment: string
+): Promise<PostReviewResponse> => {
+  const response = await apiClient.post<PostReviewResponse>(
     `/reviews/${itemId}`,
     { rating, comment },
     {

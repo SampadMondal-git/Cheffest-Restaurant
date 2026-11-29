@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { sendFeedback, sendMessage } from "../../api/feedback";
+import { sendFeedback, sendMessage, type ContactFormData, type FeedbackFormData } from "../../api/feedback";
 import { useConfirmation } from "../../src/contexts/useConfirmation";
 
 function ContactForm() {
@@ -8,6 +8,7 @@ function ContactForm() {
         name: string
         email: string
         phone: string
+        city: string
         subject: string
         message: string
     }
@@ -16,6 +17,7 @@ function ContactForm() {
         name: "",
         email: "",
         phone: "",
+        city: "",
         subject: "",
         message: ""
     }
@@ -33,9 +35,23 @@ function ContactForm() {
 
         try {
             if (submissionType === "feedback") {
-                await sendFeedback(form);
+                const feedback: FeedbackFormData = {
+                    name: form.name,
+                    email: form.email,
+                    city: form.city,
+                    subject: form.subject,
+                    message: form.message,
+                };
+                await sendFeedback(feedback);
             } else {
-                await sendMessage(form);
+                const contact: ContactFormData = {
+                    name: form.name,
+                    email: form.email,
+                    phone: form.phone,
+                    subject: form.subject,
+                    message: form.message,
+                };
+                await sendMessage(contact);
             }
 
             setForm(initialForm);
@@ -128,14 +144,25 @@ function ContactForm() {
                             required={submissionType === "feedback"}
                         />
 
-                        <input
-                            type="tel"
-                            placeholder="Phone (Optional)"
-                            name="phone"
-                            value={form.phone}
-                            className="border border-gray-300 rounded-md px-4 py-3 focus:outline-none focus:ring-2 focus:ring-orange-400"
-                            onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                        />
+                        {submissionType === "feedback" ? (
+                            <input
+                                type="text"
+                                placeholder="City"
+                                name="city"
+                                value={form.city}
+                                className="border border-gray-300 rounded-md px-4 py-3 focus:outline-none focus:ring-2 focus:ring-orange-400"
+                                onChange={(e) => setForm({ ...form, city: e.target.value })}
+                            />
+                        ) : (
+                            <input
+                                type="tel"
+                                placeholder="Phone (Optional)"
+                                name="phone"
+                                value={form.phone}
+                                className="border border-gray-300 rounded-md px-4 py-3 focus:outline-none focus:ring-2 focus:ring-orange-400"
+                                onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                            />
+                        )}
 
                         <textarea
                             placeholder="Message"

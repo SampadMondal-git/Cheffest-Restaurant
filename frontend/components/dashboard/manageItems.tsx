@@ -16,8 +16,6 @@ import {
   UploadCloud,
   Star,
   IndianRupee,
-  Leaf,
-  Drumstick,
   Pencil,
   Trash2,
   ChevronDown,
@@ -87,6 +85,26 @@ const initialForm: FormState = {
   isAvailable: true,
   image: null,
 };
+
+const DietaryIcon = ({ type, size }: { type: "veg" | "non-veg"; size: number }) => (
+  <svg aria-hidden="true" viewBox="0 0 16 16" width={size} height={size} className="shrink-0">
+    <rect
+      x="1"
+      y="1"
+      width="14"
+      height="14"
+      rx="2"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1"
+    />
+    {type === "veg" ? (
+      <circle cx="8" cy="8" r="3" fill="currentColor" />
+    ) : (
+      <path d="M8 4 12 12H4L8 4Z" fill="currentColor" />
+    )}
+  </svg>
+);
 
 /* ------------------ Custom Select ------------------ */
 interface SelectOption {
@@ -512,11 +530,11 @@ function ManageItems() {
               >
                 {item.type === "non-veg" ? (
                   <>
-                    <Drumstick size={12} /> Non-Veg
+                    <DietaryIcon type="non-veg" size={12} /> Non-Veg
                   </>
                 ) : item.type === "veg" ? (
                   <>
-                    <Leaf size={12} /> Veg
+                    <DietaryIcon type="veg" size={12} /> Veg
                   </>
                 ) : item.category === "drink" ? (
                   <>
@@ -683,7 +701,7 @@ function ManageItems() {
               : "bg-white text-green-700 border border-green-200 hover:bg-green-50"
             }`}
         >
-          <Leaf size={14} /> Veg
+          <DietaryIcon type="veg" size={14} /> Veg
         </button>
         <button
           onClick={() => setDietFilter("non-veg")}
@@ -692,7 +710,7 @@ function ManageItems() {
               : "bg-white text-red-700 border border-red-200 hover:bg-red-50"
             }`}
         >
-          <Drumstick size={14} /> Non-Veg
+          <DietaryIcon type="non-veg" size={14} /> Non-Veg
         </button>
       </div>
 
@@ -737,7 +755,7 @@ function ManageItems() {
                 {group.veg.length > 0 && (
                   <div className="mb-8">
                     <h3 className="text-lg font-semibold text-green-700 flex items-center gap-2 mb-4">
-                      <Leaf size={18} /> Veg
+                      <DietaryIcon type="veg" size={18} /> Veg
                     </h3>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                       {group.veg.map((item) => (
@@ -749,7 +767,7 @@ function ManageItems() {
                 {group.nonVeg.length > 0 && (
                   <div>
                     <h3 className="text-lg font-semibold text-red-700 flex items-center gap-2 mb-4">
-                      <Drumstick size={18} /> Non-Veg
+                      <DietaryIcon type="non-veg" size={18} /> Non-Veg
                     </h3>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                       {group.nonVeg.map((item) => (
@@ -1076,11 +1094,11 @@ function ManageItems() {
                       <span className={`inline-flex items-center justify-center gap-1 px-2 py-1 text-xs font-semibold rounded-full ${selectedItem.type === 'non-veg' ? 'bg-red-100 text-red-700' : selectedItem.type === 'veg' ? 'bg-green-100 text-green-700' : 'bg-blue-100 text-blue-700'}`}>
                         {selectedItem.type === 'non-veg' ? (
                           <>
-                            <Drumstick size={14} /> Non-Veg
+                            <DietaryIcon type="non-veg" size={14} /> Non-Veg
                           </>
                         ) : selectedItem.type === 'veg' ? (
                           <>
-                            <Leaf size={14} /> Veg
+                            <DietaryIcon type="veg" size={14} /> Veg
                           </>
                         ) : selectedItem.category === 'drink' ? (
                           <>

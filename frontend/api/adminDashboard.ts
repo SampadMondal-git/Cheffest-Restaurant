@@ -10,6 +10,7 @@ export type CommunicationRecord = {
     name: string;
     email: string;
     phone?: string;
+    city?: string;
     subject?: string;
     message: string;
     status?: CommunicationStatus;
