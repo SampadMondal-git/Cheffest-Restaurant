@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useLayoutEffect } from "react";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import Navbar from '../components/global/navbar'
 import Footer from '../components/global/footer'
@@ -38,11 +38,15 @@ const ManageCommunications = lazy(() => import('../components/dashboard/ManageCo
 const ConfirmationModal = lazy(() => import('../components/global/ConfirmationModal'));
 
 function ScrollToTop() {
-    const { pathname, search } = useLocation();
+    const location = useLocation();
 
-    useEffect(() => {
-        window.scrollTo(0, 0);
-    }, [pathname, search]);
+    useLayoutEffect(() => {
+        window.history.scrollRestoration = "manual";
+    }, []);
+
+    useLayoutEffect(() => {
+        window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    }, [location.key]);
 
     return null;
 }
