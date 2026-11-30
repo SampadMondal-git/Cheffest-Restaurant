@@ -561,12 +561,12 @@ function ManageItems() {
               </div>
             )}
           </div>
-          <div className="absolute bottom-3 left-3 opacity-0 group-hover:opacity-100 transition-opacity">
+          <div className="absolute bottom-3 left-3 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
             <div className="p-2 bg-white/90 backdrop-blur-sm rounded-full shadow cursor-pointer" title="Quick View" onClick={handleCardClick}>
               <Eye size={16} className="text-gray-600" />
             </div>
           </div>
-          <div className="absolute bottom-3 right-3 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+          <div className="absolute bottom-3 right-3 flex gap-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
             <button
               onClick={(e) => {
                 e.stopPropagation();
@@ -798,7 +798,7 @@ function ManageItems() {
             onClick={closePanel}
           />
           <div className="fixed top-0 right-0 h-full w-full max-w-md bg-white shadow-2xl z-50 transform transition-transform duration-300 ease-in-out flex flex-col">
-            <div className="flex items-center justify-between p-6 border-b border-gray-100">
+            <div className="flex items-center justify-between p-4 sm:p-6 border-b border-gray-100">
               <h2 className="text-xl font-bold text-gray-800">
                 {editingItem ? "Edit Item" : "Add New Item"}
               </h2>
@@ -812,14 +812,14 @@ function ManageItems() {
 
             <form
               onSubmit={handleSubmit}
-              className="flex-1 p-6 space-y-5 overflow-hidden flex flex-col"
+              className="flex-1 min-h-0 p-4 sm:p-6 space-y-3 sm:space-y-5 overflow-hidden flex flex-col"
             >
               {/* Image upload */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">Image</label>
                 <div
                   onClick={() => fileInputRef.current?.click()}
-                  className="border-2 border-dashed border-gray-300 rounded-xl p-3 text-center cursor-pointer hover:border-[#ff9900] transition-colors h-28 flex items-center justify-center"
+                  className="border-2 border-dashed border-gray-300 rounded-xl p-3 text-center cursor-pointer hover:border-[#ff9900] transition-colors h-20 sm:h-28 flex items-center justify-center"
                 >
                   {preview ? (
                     <img
@@ -940,18 +940,18 @@ function ManageItems() {
                 <div className="text-red-600 text-sm bg-red-50 p-2 rounded-lg">{error}</div>
               )}
 
-              <div className="flex justify-end gap-3 pt-2 mt-auto">
+              <div className="flex justify-end gap-2 sm:gap-3 pt-2 mt-auto shrink-0">
                 <button
                   type="button"
                   onClick={closePanel}
-                  className="px-4 py-2 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg font-medium transition cursor-pointer"
+                  className="flex-1 sm:flex-none px-3 sm:px-4 py-2 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg font-medium transition cursor-pointer whitespace-nowrap"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={loading}
-                  className="px-6 py-2 bg-[#ff9900] hover:bg-[#ff8800] text-white font-medium rounded-lg shadow-lg shadow-orange-200 transition disabled:opacity-70 cursor-pointer"
+                  className="flex-1 sm:flex-none px-3 sm:px-6 py-2 bg-[#ff9900] hover:bg-[#ff8800] text-white font-medium rounded-lg shadow-lg shadow-orange-200 transition disabled:opacity-70 cursor-pointer whitespace-nowrap"
                 >
                   {loading ? "Saving..." : editingItem ? "Update Item" : "Add Item"}
                 </button>
@@ -1035,7 +1035,7 @@ function ManageItems() {
           onClick={closeDetailModal}
         >
           <div
-            className="bg-white rounded-3xl shadow-2xl max-w-4xl w-full max-h-[92vh] overflow-y-auto animate-in zoom-in-95 fade-in-0"
+            className="bg-white rounded-3xl shadow-2xl max-w-4xl w-full max-h-[92vh] overflow-y-auto hide-modal-scroll animate-in zoom-in-95 fade-in-0"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
@@ -1044,7 +1044,7 @@ function ManageItems() {
                 <Eye size={22} className="text-[#ff9900]" />
                 <div>
                   <h2 className="text-lg md:text-xl font-semibold text-gray-900">{selectedItem.name}</h2>
-                  <div className="hidden sm:block text-xs text-gray-500 mt-0.5">{selectedItem.category.replace("-", " ")}</div>
+                  <div className="text-xs text-gray-500 mt-0.5">{selectedItem.category.replace("-", " ")}</div>
                 </div>
               </div>
               <div className="flex items-center gap-3">
@@ -1095,7 +1095,7 @@ function ManageItems() {
               </div>
 
               {/* Right: Details */}
-              <div className="md:col-span-7 flex flex-col">
+              <div className="md:col-span-7 flex flex-col mt-4 md:mt-0">
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center gap-2">
                     {(selectedItem.type || selectedItem.category === 'drink' || selectedItem.category === 'dessert') ? (

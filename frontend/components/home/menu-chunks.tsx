@@ -488,7 +488,7 @@ function Menu() {
                                     <h2 className="truncate text-base sm:text-lg md:text-xl font-semibold text-gray-900">
                                         {selectedItem.name}
                                     </h2>
-                                    <div className="hidden sm:block truncate text-xs sm:text-xs text-gray-500 mt-0.5">
+                                    <div className="block truncate text-xs text-gray-500 mt-0.5 capitalize">
                                         {selectedItem.category?.replace("-", " ")}
                                     </div>
                                 </div>
@@ -555,8 +555,8 @@ function Menu() {
 
                             {/* Right: Details */}
                             <div className="md:col-span-7 flex flex-col mt-4 md:mt-0">
-                                <div className="flex flex-wrap items-start justify-between mb-3 gap-2">
-                                    <div className="flex flex-wrap items-center gap-2">
+                                <div className="flex items-center justify-between mb-3 gap-2">
+                                    <div className="flex min-w-0 flex-wrap items-center gap-2">
                                         {(selectedItem.type ||
                                             selectedItem.category === "drink" ||
                                             selectedItem.category === "dessert") && (
@@ -595,7 +595,7 @@ function Menu() {
                                             {selectedItem.category?.replace("-", " ")}
                                         </span>
                                     </div>
-                                    <div className="text-right">
+                                    <div className="shrink-0 text-right">
                                         <div className="hidden sm:block text-xs sm:text-sm text-gray-500">Price</div>
                                         <div className="text-2xl sm:text-3xl font-extrabold text-[#ff9900] flex items-center">
                                             <IndianRupee size={18} className="sm:size-5 md:size-5.5 mr-1" /> {selectedItem.price}

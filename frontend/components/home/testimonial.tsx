@@ -109,7 +109,7 @@ function Testimonial() {
                         aria-roledescription="carousel"
                     >
                         {visibleTestimonials.map((testimonial, index) => (
-                            <article key={`${testimonial.createdAt}-${index}`} className="feedback testimonial-card shrink-0 w-full sm:w-[calc(50%-0.75rem)] lg:w-[calc(33.333%-1.667rem)] min-h-35 sm:min-h-45 lg:min-h-60 h-auto lg:h-60 bg-[#343942] flex flex-col rounded-lg p-4 sm:p-5 lg:p-6">
+                            <article key={`${testimonial.createdAt}-${index}`} className="feedback testimonial-card shrink-0 w-full sm:w-[calc(50%-0.75rem)] lg:w-[calc(33.333%-1.667rem)] min-h-35 sm:min-h-45 lg:min-h-60 h-48 sm:h-auto lg:h-60 bg-[#343942] flex flex-col rounded-lg p-4 sm:p-5 lg:p-6">
                                 <div className="user flex items-center gap-3 sm:gap-4 pb-4 border-b border-gray-400">
                                     <img src={user} alt="" loading="lazy" decoding="async" className="w-8 sm:w-10 lg:w-12 h-8 sm:h-10 lg:h-12" />
                                     <div className="user-details text-start">
@@ -119,7 +119,7 @@ function Testimonial() {
                                         )}
                                     </div>
                                 </div>
-                                <p className="user-feedback text-white text-start italic mt-3 sm:mt-4 text-sm sm:text-base">
+                                <p className="user-feedback line-clamp-4 sm:line-clamp-none text-white text-start italic mt-3 sm:mt-4 text-sm sm:text-base">
                                     “{testimonial.message}”
                                 </p>
                             </article>

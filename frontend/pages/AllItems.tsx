@@ -714,7 +714,7 @@ function OurMenu() {
                 <Eye size={22} className="text-[#ff9900]" />
                 <div>
                   <h2 className="text-lg md:text-xl font-semibold text-gray-900">{selectedItem.name}</h2>
-                  <div className="hidden sm:block text-xs text-gray-500 mt-0.5">{selectedItem.category.replace("-", " ")}</div>
+                  <div className="block text-xs text-gray-500 mt-0.5 capitalize">{selectedItem.category.replace("-", " ")}</div>
                 </div>
               </div>
               <div className="flex items-center gap-3">
@@ -763,7 +763,7 @@ function OurMenu() {
                 )}
               </div>
 
-              <div className="md:col-span-7 flex flex-col">
+              <div className="md:col-span-7 flex flex-col mt-4 md:mt-0">
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center gap-2">
                     {(selectedItem.type || selectedItem.category === "drink" || selectedItem.category === "dessert") && (
