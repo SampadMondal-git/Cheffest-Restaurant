@@ -488,7 +488,7 @@ function Menu() {
                                     <h2 className="truncate text-base sm:text-lg md:text-xl font-semibold text-gray-900">
                                         {selectedItem.name}
                                     </h2>
-                                    <div className="truncate text-xs sm:text-xs text-gray-500 mt-0.5">
+                                    <div className="hidden sm:block truncate text-xs sm:text-xs text-gray-500 mt-0.5">
                                         {selectedItem.category?.replace("-", " ")}
                                     </div>
                                 </div>
@@ -591,12 +591,12 @@ function Menu() {
                                                     )}
                                                 </span>
                                             )}
-                                        <span className="text-xs sm:text-sm text-gray-500">
+                                        <span className="hidden sm:inline text-xs sm:text-sm text-gray-500">
                                             {selectedItem.category?.replace("-", " ")}
                                         </span>
                                     </div>
                                     <div className="text-right">
-                                        <div className="text-xs sm:text-sm text-gray-500">Price</div>
+                                        <div className="hidden sm:block text-xs sm:text-sm text-gray-500">Price</div>
                                         <div className="text-2xl sm:text-3xl font-extrabold text-[#ff9900] flex items-center">
                                             <IndianRupee size={18} className="sm:size-5 md:size-5.5 mr-1" /> {selectedItem.price}
                                         </div>

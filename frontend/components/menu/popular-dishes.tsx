@@ -494,7 +494,7 @@ function PopularDishes() {
                 <Eye size={20} className="text-[#ff9900]" />
                 <div>
                   <h2 className="text-base sm:text-lg lg:text-xl font-semibold text-gray-900">{selectedItem.name}</h2>
-                  <div className="text-xs text-gray-500 mt-0.5">{selectedItem.category?.replace("-", " ")}</div>
+                  <div className="hidden sm:block text-xs text-gray-500 mt-0.5">{selectedItem.category?.replace("-", " ")}</div>
                 </div>
               </div>
               <div className="flex items-center gap-2 sm:gap-3 lg:gap-3">
@@ -592,12 +592,12 @@ function PopularDishes() {
                         )}
                       </span>
                     )}
-                    <span className="text-xs sm:text-sm lg:text-sm text-gray-500">
+                    <span className="hidden sm:inline text-xs sm:text-sm lg:text-sm text-gray-500">
                       {selectedItem.category?.replace("-", " ")}
                     </span>
                   </div>
                   <div className="text-right">
-                    <div className="text-xs sm:text-sm lg:text-sm text-gray-500">Price</div>
+                    <div className="hidden sm:block text-xs sm:text-sm lg:text-sm text-gray-500">Price</div>
                     <div className="text-2xl sm:text-3xl lg:text-3xl font-extrabold text-[#ff9900] flex items-center">
                       <IndianRupee size={18} className="mr-1" /> {selectedItem.price}
                     </div>
@@ -662,7 +662,7 @@ function PopularDishes() {
                 {relatedItems.length > 0 && (
                   <div className="border-t border-gray-200 pt-5 mt-4">
                     <h4 className="text-base sm:text-lg lg:text-lg font-semibold text-gray-800 mb-3">You Might Also Like</h4>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-3">
+                    <div className="grid grid-cols-2 gap-3">
                       {relatedItems.map((rel) => (
                         <div
                           key={rel._id}

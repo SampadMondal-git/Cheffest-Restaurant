@@ -152,6 +152,7 @@ function ContactForm() {
                                 value={form.city}
                                 className="border border-gray-300 rounded-md px-4 py-3 focus:outline-none focus:ring-2 focus:ring-orange-400"
                                 onChange={(e) => setForm({ ...form, city: e.target.value })}
+                                required
                             />
                         ) : (
                             <input

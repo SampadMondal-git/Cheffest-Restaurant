@@ -322,7 +322,7 @@ function TimePicker({
                   onClick={() => updateTime(hour, selectedMinute)}
                   className={`h-9 rounded-md text-sm font-semibold tabular-nums transition cursor-pointer ${
                     minute === selectedMinute
-                      ? "bg-gray-900 text-white"
+                      ? "bg-[#ff9900] text-white"
                       : "bg-gray-50 text-gray-700 hover:bg-orange-50 hover:text-[#ff9900]"
                   }`}
                 >

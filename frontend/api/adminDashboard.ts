@@ -2,7 +2,18 @@ import apiClient from "./apiClient";
 import type { User } from "./types";
 
 export type CommunicationKind = "contact" | "feedback";
-export type CommunicationStatus = "new" | "in-progress" | "resolved";
+export type CommunicationStatus =
+    | "new"
+    | "seen"
+    | "in-progress"
+    | "replied"
+    | "resolved"
+    | "closed"
+    | "reviewed"
+    | "under-review"
+    | "action-required"
+    | "implemented"
+    | "archived";
 export type CommunicationStatusFilter = CommunicationStatus | "all";
 
 export type CommunicationRecord = {
@@ -13,6 +24,7 @@ export type CommunicationRecord = {
     city?: string;
     subject?: string;
     message: string;
+    isFeatured?: boolean;
     status?: CommunicationStatus;
     createdAt?: string;
 };
@@ -63,6 +75,18 @@ export const deleteCommunication = async (
 ): Promise<void> => {
     const route = kind === "contact" ? "/contact" : "/feedback";
     await apiClient.delete(`${route}/${id}`, { withCredentials: true });
+};
+
+export const updateFeedbackFeatured = async (
+    id: string,
+    isFeatured: boolean,
+): Promise<CommunicationRecord> => {
+    const response = await apiClient.patch(
+        `/feedback/${id}/featured`,
+        { isFeatured },
+        { withCredentials: true },
+    );
+    return response.data.data;
 };
 
 // Get all contacts (admin only)

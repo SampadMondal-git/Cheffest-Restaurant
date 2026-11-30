@@ -68,7 +68,7 @@ export const getAllContacts = async (req, res) => {
         const limit = Math.min(50, Math.max(1, Number.parseInt(req.query.limit, 10) || 20));
         const status = req.query.status || "all";
 
-        if (!["all", "new", "in-progress", "resolved"].includes(status)) {
+        if (!["all", "new", "seen", "in-progress", "replied", "resolved", "closed"].includes(status)) {
             return res.status(400).json({ message: "Invalid communication status" });
         }
 
@@ -99,7 +99,7 @@ export const updateContactStatus = async (req, res) => {
         if (!mongoose.isValidObjectId(req.params.id)) {
             return res.status(400).json({ message: "Invalid contact ID" });
         }
-        if (!["new", "in-progress", "resolved"].includes(status)) {
+        if (!["new", "seen", "in-progress", "replied", "resolved", "closed"].includes(status)) {
             return res.status(400).json({ message: "Invalid communication status" });
         }
 

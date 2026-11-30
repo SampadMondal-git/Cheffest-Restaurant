@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Navigate, useSearchParams } from "react-router-dom";
-import { Check, ChevronDown, Mail, MessageSquare, Send, Trash2 } from "lucide-react";
+import { Check, ChevronDown, Mail, MessageSquare, Send, Star, Trash2 } from "lucide-react";
 import type {
 	CommunicationKind,
 	CommunicationRecord,
@@ -11,19 +11,33 @@ import {
 	getCommunications,
 	deleteCommunication,
 	updateCommunicationStatus,
+	updateFeedbackFeatured,
 } from "../../api/adminDashboard";
 import { useAuth } from "../../src/contexts/useAuth";
 import Loader from "../global/loader";
 import DashboardBackButton from "./DashboardBackButton";
 
-const statusOptions: { value: CommunicationStatus; label: string }[] = [
+const contactStatusOptions: { value: CommunicationStatus; label: string }[] = [
 	{ value: "new", label: "New" },
+	{ value: "seen", label: "Seen" },
 	{ value: "in-progress", label: "In Progress" },
+	{ value: "replied", label: "Replied" },
 	{ value: "resolved", label: "Resolved" },
+	{ value: "closed", label: "Closed" },
 ];
-const filterOptions: { value: CommunicationStatusFilter; label: string }[] = [
+const feedbackStatusOptions: { value: CommunicationStatus; label: string }[] = [
+	{ value: "new", label: "New" },
+	{ value: "reviewed", label: "Reviewed" },
+	{ value: "under-review", label: "Under Review" },
+	{ value: "action-required", label: "Action Required" },
+	{ value: "implemented", label: "Implemented" },
+	{ value: "archived", label: "Archived" },
+];
+const getStatusOptions = (kind: CommunicationKind) =>
+	kind === "feedback" ? feedbackStatusOptions : contactStatusOptions;
+const getFilterOptions = (kind: CommunicationKind): { value: CommunicationStatusFilter; label: string }[] => [
 	{ value: "all", label: "All statuses" },
-	...statusOptions,
+	...getStatusOptions(kind),
 ];
 
 function StatusDropdown({
@@ -72,7 +86,15 @@ function StatusDropdown({
 				className="flex min-w-40 items-center justify-between gap-3 rounded-lg border border-orange-200 bg-white px-3 py-2.5 text-sm font-medium text-gray-800 shadow-sm transition hover:border-[#ff9900] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-300 disabled:cursor-not-allowed disabled:opacity-60"
 			>
 				<span className="flex items-center gap-2">
-					<span className={`h-2 w-2 rounded-full ${value === "resolved" ? "bg-green-500" : value === "in-progress" ? "bg-blue-500" : value === "new" ? "bg-[#ff9900]" : "bg-gray-400"}`} />
+					<span className={`h-2 w-2 rounded-full ${
+						value === "resolved" || value === "implemented" ? "bg-green-500"
+							: value === "replied" ? "bg-violet-500"
+								: value === "seen" || value === "reviewed" || value === "under-review" || value === "in-progress" ? "bg-blue-500"
+									: value === "action-required" ? "bg-amber-500"
+										: value === "closed" || value === "archived" ? "bg-gray-500"
+											: value === "new" ? "bg-[#ff9900]"
+												: "bg-gray-400"
+					}`} />
 					{selectedOption.label}
 				</span>
 				<ChevronDown size={16} className={`text-gray-500 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
@@ -122,6 +144,7 @@ function ManageCommunications() {
 	const [total, setTotal] = useState(0);
 	const [totalPages, setTotalPages] = useState(1);
 	const [updating, setUpdating] = useState(false);
+	const [updatingFeatured, setUpdatingFeatured] = useState(false);
 	const [pendingDelete, setPendingDelete] = useState<CommunicationRecord | null>(null);
 	const [deleting, setDeleting] = useState(false);
 	const [refreshKey, setRefreshKey] = useState(0);
@@ -229,10 +252,25 @@ function ManageCommunications() {
 		}
 	};
 
+	const toggleFeatured = async () => {
+		if (!selectedRecord || kind !== "feedback") return;
+		setUpdatingFeatured(true);
+		setError("");
+		try {
+			await updateFeedbackFeatured(selectedRecord._id, !selectedRecord.isFeatured);
+			setRefreshKey((key) => key + 1);
+		} catch (requestError) {
+			console.error("Failed to update featured feedback", requestError);
+			setError("Could not update the featured testimonial option. Please try again.");
+		} finally {
+			setUpdatingFeatured(false);
+		}
+	};
+
 	const emailSubject = selectedRecord?.subject
 		? `Re: ${selectedRecord.subject}`
 		: kind === "contact" ? "Re: Your message" : "Re: Your feedback";
-	const pendingStatusLabel = statusOptions.find((option) => option.value === pendingStatus)?.label;
+	const pendingStatusLabel = getStatusOptions(kind).find((option) => option.value === pendingStatus)?.label;
 
 	return (
 		<div className="min-h-screen bg-linear-to-br from-[#fffaf3] to-[#ffe8c8] px-4 py-6 sm:px-6 lg:px-10">
@@ -270,7 +308,7 @@ function ManageCommunications() {
 						Status
 						<StatusDropdown
 							value={statusFilter}
-							options={filterOptions}
+							options={getFilterOptions(kind)}
 							label="Filter communications by status"
 							onChange={(value) => {
 								setStatusFilter(value);
@@ -319,8 +357,21 @@ function ManageCommunications() {
 												</div>
 											</button>
 											<div className="flex shrink-0 items-center gap-1">
-												<span className={`rounded px-2 py-1 text-xs font-medium ${recordStatus === "resolved" ? "bg-green-100 text-green-800" : recordStatus === "in-progress" ? "bg-blue-100 text-blue-800" : "bg-orange-100 text-orange-800"}`}>
-													{statusOptions.find((option) => option.value === recordStatus)?.label ?? "New"}
+												{kind === "feedback" && record.isFeatured && (
+													<span className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-amber-700 bg-amber-100">
+														<Star size={12} fill="currentColor" aria-hidden="true" />
+														Featured
+													</span>
+												)}
+												<span className={`rounded px-2 py-1 text-xs font-medium ${
+													recordStatus === "resolved" || recordStatus === "implemented" ? "bg-green-100 text-green-800"
+														: recordStatus === "replied" ? "bg-violet-100 text-violet-800"
+															: recordStatus === "seen" || recordStatus === "reviewed" || recordStatus === "under-review" || recordStatus === "in-progress" ? "bg-blue-100 text-blue-800"
+																: recordStatus === "action-required" ? "bg-amber-100 text-amber-800"
+																	: recordStatus === "closed" || recordStatus === "archived" ? "bg-gray-100 text-gray-800"
+																	: "bg-orange-100 text-orange-800"
+												}`}>
+													{getStatusOptions(kind).find((option) => option.value === recordStatus)?.label ?? "New"}
 												</span>
 												<button
 													type="button"
@@ -379,7 +430,7 @@ function ManageCommunications() {
 										Status
 										<StatusDropdown
 											value={selectedRecord.status ?? "new"}
-											options={statusOptions}
+											options={getStatusOptions(kind)}
 											label="Change communication status"
 											disabled={updating}
 											onChange={(value) => {
@@ -417,12 +468,34 @@ function ManageCommunications() {
 									)}
 								</dl>
 								<p className="whitespace-pre-wrap text-sm leading-6 text-gray-800">{selectedRecord.message}</p>
-								<a
-									href={`mailto:${encodeURIComponent(selectedRecord.email)}?subject=${encodeURIComponent(emailSubject)}`}
-									className="mt-6 inline-flex items-center gap-2 rounded-md bg-[#ff9900] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#e88800] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff9900] focus-visible:ring-offset-2"
-								>
-									<Send size={16} aria-hidden="true" /> Reply by email
-								</a>
+								{error && <p role="alert" className="mt-4 text-sm text-red-700">{error}</p>}
+								<div className="mt-6 flex flex-wrap gap-3">
+									<a
+										href={`mailto:${encodeURIComponent(selectedRecord.email)}?subject=${encodeURIComponent(emailSubject)}`}
+										className="inline-flex items-center gap-2 rounded-md bg-[#ff9900] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#e88800] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff9900] focus-visible:ring-offset-2"
+									>
+										<Send size={16} aria-hidden="true" /> Reply by email
+									</a>
+									{kind === "feedback" && (
+										<button
+											type="button"
+											disabled={updatingFeatured}
+											onClick={() => void toggleFeatured()}
+											className={`inline-flex cursor-pointer items-center gap-2 rounded-md border px-4 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${
+												selectedRecord.isFeatured
+													? "border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100"
+													: "border-gray-300 bg-white text-gray-700 hover:border-amber-300 hover:bg-amber-50"
+											}`}
+										>
+											<Star size={16} fill={selectedRecord.isFeatured ? "currentColor" : "none"} aria-hidden="true" />
+											{updatingFeatured
+												? "Updating..."
+												: selectedRecord.isFeatured
+													? "Remove from featured testimonials"
+													: "Mark as featured testimonial"}
+										</button>
+									)}
+								</div>
 							</article>
 						)}
 					</section>

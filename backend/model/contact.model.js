@@ -31,7 +31,7 @@ const contactModel = new mongoose.Schema({
     },
     status: {
         type: String,
-        enum: ["new", "in-progress", "resolved"],
+        enum: ["new", "seen", "in-progress", "replied", "resolved", "closed"],
         default: "new",
     },
 }, {

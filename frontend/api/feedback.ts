@@ -11,7 +11,7 @@ export type ContactFormData = {
 export type FeedbackFormData = {
   name: string;
   email: string;
-  city?: string;
+  city: string;
   subject: string;
   message: string;
 };

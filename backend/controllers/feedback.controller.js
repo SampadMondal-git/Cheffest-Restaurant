@@ -10,7 +10,7 @@ export const addFeedback = async (req, res) => {
         const city = req.body.city?.trim();
         const message = req.body.message?.trim();
 
-        if (!name || !email || !subject || !message) {
+        if (!name || !email || !subject || !city || !message) {
             return res.status(400).json({ message: "Missing required fields" });
         }
 
@@ -20,7 +20,7 @@ export const addFeedback = async (req, res) => {
 
         const feedback = new feedbackModel({
             name,
-            city: city || undefined,
+            city,
             email,
             subject,
             message,
@@ -36,7 +36,7 @@ export const addFeedback = async (req, res) => {
 export const getTestimonials = async (req, res) => {
     try {
         const testimonials = await feedbackModel
-            .find({}, { name: 1, city: 1, message: 1, createdAt: 1, _id: 0 })
+            .find({ isFeatured: true }, { name: 1, city: 1, message: 1, createdAt: 1, _id: 0 })
             .sort({ createdAt: -1 })
             .limit(12)
             .lean();
@@ -47,13 +47,36 @@ export const getTestimonials = async (req, res) => {
     }
 };
 
+export const updateFeedbackFeatured = async (req, res) => {
+    try {
+        if (!mongoose.isValidObjectId(req.params.id)) {
+            return res.status(400).json({ message: "Invalid feedback ID" });
+        }
+        if (typeof req.body.isFeatured !== "boolean") {
+            return res.status(400).json({ message: "isFeatured must be a boolean" });
+        }
+
+        const feedback = await feedbackModel.findByIdAndUpdate(
+            req.params.id,
+            { isFeatured: req.body.isFeatured },
+            { new: true, runValidators: true }
+        );
+        if (!feedback) return res.status(404).json({ message: "Feedback not found" });
+
+        return res.status(200).json({ data: feedback });
+    } catch (error) {
+        console.error("Error updating featured feedback:", error);
+        return res.status(500).json({ message: "Internal server error" });
+    }
+};
+
 export const getAllFeedback = async (req, res) => {
     try {
         const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
         const limit = Math.min(50, Math.max(1, Number.parseInt(req.query.limit, 10) || 20));
         const status = req.query.status || "all";
 
-        if (!["all", "new", "in-progress", "resolved"].includes(status)) {
+        if (!["all", "new", "reviewed", "under-review", "action-required", "implemented", "archived"].includes(status)) {
             return res.status(400).json({ message: "Invalid communication status" });
         }
 
@@ -83,7 +106,7 @@ export const updateFeedbackStatus = async (req, res) => {
         if (!mongoose.isValidObjectId(req.params.id)) {
             return res.status(400).json({ message: "Invalid feedback ID" });
         }
-        if (!["new", "in-progress", "resolved"].includes(status)) {
+        if (!["new", "reviewed", "under-review", "action-required", "implemented", "archived"].includes(status)) {
             return res.status(400).json({ message: "Invalid communication status" });
         }
 

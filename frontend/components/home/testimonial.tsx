@@ -2,15 +2,27 @@ import { useEffect, useState } from 'react';
 import user from '../../src/assets/icons/user.png';
 import { getTestimonials, type Testimonial as TestimonialRecord } from '../../api/feedback';
 
-const TESTIMONIAL_ROTATION_INTERVAL = 3000;
+const TESTIMONIAL_ROTATION_INTERVAL = 8000;
 const TESTIMONIAL_TRANSITION_DURATION = 750;
 
 function Testimonial() {
     const [testimonials, setTestimonials] = useState<TestimonialRecord[]>([]);
     const [activeIndex, setActiveIndex] = useState(0);
     const [isAdvancing, setIsAdvancing] = useState(false);
+    const [isDesktop, setIsDesktop] = useState(() => window.matchMedia('(min-width: 1024px)').matches);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(false);
+
+    useEffect(() => {
+        const desktopQuery = window.matchMedia('(min-width: 1024px)');
+        const updateDesktop = () => {
+            setIsDesktop(desktopQuery.matches);
+            setIsAdvancing(false);
+        };
+
+        desktopQuery.addEventListener('change', updateDesktop);
+        return () => desktopQuery.removeEventListener('change', updateDesktop);
+    }, []);
 
     useEffect(() => {
         let active = true;
@@ -34,7 +46,8 @@ function Testimonial() {
 
     useEffect(() => {
         if (
-            testimonials.length <= 3 ||
+            testimonials.length <= 1 ||
+            (isDesktop && testimonials.length <= 3) ||
             window.matchMedia('(prefers-reduced-motion: reduce)').matches
         ) {
             return;
@@ -54,11 +67,12 @@ function Testimonial() {
 
         scheduleNextSwap();
         return () => window.clearTimeout(timer);
-    }, [testimonials.length]);
+    }, [testimonials.length, isDesktop]);
 
-    const visibleTestimonials = testimonials.length > 3
-        ? Array.from({ length: 4 }, (_, index) => testimonials[(activeIndex + index) % testimonials.length])
-        : testimonials;
+    const visibleTestimonials = Array.from(
+        { length: Math.min(4, testimonials.length) },
+        (_, index) => testimonials[(activeIndex + index) % testimonials.length],
+    );
 
     return (
         <div className="testimonial-container flex justify-center items-center flex-col py-8 sm:py-10 lg:py-12 gap-3 sm:gap-4 px-4 sm:px-6 lg:px-12 text-center">

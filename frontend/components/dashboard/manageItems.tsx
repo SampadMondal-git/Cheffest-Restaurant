@@ -614,7 +614,7 @@ function ManageItems() {
             <span className="text-xl font-bold text-[#ff9900] flex items-center">
               <IndianRupee size={16} className="mr-0.5" />{item.price}
             </span>
-            <span className="text-xs text-gray-400 capitalize bg-gray-50 px-2 py-1 rounded">
+            <span className="hidden sm:inline text-xs text-gray-400 capitalize bg-gray-50 px-2 py-1 rounded">
               {item.category}
             </span>
           </div>
@@ -635,8 +635,8 @@ function ManageItems() {
           </div>
           <p className="text-gray-500 mt-1">Browse, manage & update your menu</p>
         </div>
-        <div className="flex items-center gap-3 w-full md:w-auto">
-          <div className="relative flex-1 md:w-64">
+        <div className="flex w-full min-w-0 items-center gap-2 md:w-auto md:gap-3">
+          <div className="relative min-w-0 flex-1 md:w-64 md:flex-none">
             <Search
               size={18}
               className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
@@ -651,67 +651,75 @@ function ManageItems() {
           </div>
           <button
             onClick={openAddPanel}
-            className="inline-flex items-center gap-2 bg-[#ff9900] hover:bg-[#ff8800] text-white font-medium px-5 py-2.5 rounded-xl shadow-lg shadow-orange-200 transition-all active:scale-95 whitespace-nowrap cursor-pointer"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#ff9900] px-3 py-2 text-sm font-medium text-white shadow-md shadow-orange-200 transition-all hover:bg-[#ff8800] active:scale-95 whitespace-nowrap cursor-pointer md:gap-2 md:rounded-xl md:px-5 md:py-2.5 md:text-base md:shadow-lg"
           >
-            <Plus size={20} />
+            <Plus size={16} className="md:h-5 md:w-5" />
             Add Item
           </button>
         </div>
       </div>
 
       {/* Filters */}
-      <div className="flex flex-wrap items-center gap-2 mb-8">
-        <button
-          onClick={() => setFilterCategory("all")}
-          className={`px-4 py-2 rounded-full text-sm font-medium transition cursor-pointer ${filterCategory === "all"
-              ? "bg-[#ff9900] text-white shadow-md"
-              : "bg-white text-gray-700 border border-gray-200 hover:bg-orange-50"
-            }`}
-        >
-          All Items
-        </button>
-        {CATEGORIES.map((cat) => (
-          <button
-            key={cat}
-            onClick={() => setFilterCategory(cat)}
-            className={`px-4 py-2 rounded-full text-sm font-medium capitalize transition cursor-pointer ${filterCategory === cat
+      <div className="mb-8 flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2">
+        <div className="flex w-full flex-col gap-2 sm:w-auto">
+          <span className="text-xs font-semibold uppercase tracking-wide text-gray-500 sm:hidden">Category</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={() => setFilterCategory("all")}
+              className={`px-4 py-2 rounded-full text-sm font-medium transition cursor-pointer ${filterCategory === "all"
                 ? "bg-[#ff9900] text-white shadow-md"
                 : "bg-white text-gray-700 border border-gray-200 hover:bg-orange-50"
-              }`}
-          >
-            {cat.replace("-", " ")}
-          </button>
-        ))}
+                }`}
+            >
+              All Items
+            </button>
+            {CATEGORIES.map((cat) => (
+              <button
+                key={cat}
+                onClick={() => setFilterCategory(cat)}
+                className={`px-4 py-2 rounded-full text-sm font-medium capitalize transition cursor-pointer ${filterCategory === cat
+                ? "bg-[#ff9900] text-white shadow-md"
+                : "bg-white text-gray-700 border border-gray-200 hover:bg-orange-50"
+                  }`}
+              >
+                {cat.replace("-", " ")}
+              </button>
+            ))}
+          </div>
+        </div>
 
-        <span className="w-px h-6 bg-gray-300 mx-1 hidden sm:block"></span>
-
-        <button
-          onClick={() => setDietFilter("all")}
-          className={`px-4 py-2 rounded-full text-sm font-medium transition cursor-pointer ${dietFilter === "all"
-              ? "bg-gray-800 text-white shadow-md"
-              : "bg-white text-gray-700 border border-gray-200 hover:bg-gray-100"
-            }`}
-        >
-          All
-        </button>
-        <button
-          onClick={() => setDietFilter("veg")}
-          className={`px-4 py-2 rounded-full text-sm font-medium transition cursor-pointer flex items-center gap-1 ${dietFilter === "veg"
-              ? "bg-green-600 text-white shadow-md"
-              : "bg-white text-green-700 border border-green-200 hover:bg-green-50"
-            }`}
-        >
-          <DietaryIcon type="veg" size={14} /> Veg
-        </button>
-        <button
-          onClick={() => setDietFilter("non-veg")}
-          className={`px-4 py-2 rounded-full text-sm font-medium transition cursor-pointer flex items-center gap-1 ${dietFilter === "non-veg"
-              ? "bg-red-600 text-white shadow-md"
-              : "bg-white text-red-700 border border-red-200 hover:bg-red-50"
-            }`}
-        >
-          <DietaryIcon type="non-veg" size={14} /> Non-Veg
-        </button>
+        <div className="flex w-full flex-col gap-2 border-t border-gray-200 pt-3 sm:w-auto sm:flex-row sm:items-center sm:border-l sm:border-t-0 sm:pt-0 sm:pl-3">
+          <span className="text-xs font-semibold uppercase tracking-wide text-gray-500 sm:hidden">Type</span>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setDietFilter("all")}
+              className={`px-4 py-2 rounded-full text-sm font-medium transition cursor-pointer ${dietFilter === "all"
+                ? "bg-gray-800 text-white shadow-md"
+                : "bg-white text-gray-700 border border-gray-200 hover:bg-gray-100"
+                }`}
+            >
+              All
+            </button>
+            <button
+              onClick={() => setDietFilter("veg")}
+              className={`px-4 py-2 rounded-full text-sm font-medium transition cursor-pointer flex items-center gap-1 ${dietFilter === "veg"
+                ? "bg-green-600 text-white shadow-md"
+                : "bg-white text-green-700 border border-green-200 hover:bg-green-50"
+                }`}
+            >
+              <DietaryIcon type="veg" size={14} /> Veg
+            </button>
+            <button
+              onClick={() => setDietFilter("non-veg")}
+              className={`px-4 py-2 rounded-full text-sm font-medium transition cursor-pointer flex items-center gap-1 ${dietFilter === "non-veg"
+                ? "bg-red-600 text-white shadow-md"
+                : "bg-white text-red-700 border border-red-200 hover:bg-red-50"
+                }`}
+            >
+              <DietaryIcon type="non-veg" size={14} /> Non-Veg
+            </button>
+          </div>
+        </div>
       </div>
 
       {/* Item sections */}
@@ -1036,7 +1044,7 @@ function ManageItems() {
                 <Eye size={22} className="text-[#ff9900]" />
                 <div>
                   <h2 className="text-lg md:text-xl font-semibold text-gray-900">{selectedItem.name}</h2>
-                  <div className="text-xs text-gray-500 mt-0.5">{selectedItem.category.replace("-", " ")}</div>
+                  <div className="hidden sm:block text-xs text-gray-500 mt-0.5">{selectedItem.category.replace("-", " ")}</div>
                 </div>
               </div>
               <div className="flex items-center gap-3">
@@ -1111,10 +1119,10 @@ function ManageItems() {
                         )}
                       </span>
                     ) : null}
-                    <span className="text-sm text-gray-500">{selectedItem.category.replace('-', ' ')}</span>
+                    <span className="hidden sm:inline text-sm text-gray-500">{selectedItem.category.replace('-', ' ')}</span>
                   </div>
                   <div className="text-right">
-                    <div className="text-sm text-gray-500">Price</div>
+                    <div className="hidden sm:block text-sm text-gray-500">Price</div>
                     <div className="text-3xl font-extrabold text-[#ff9900] flex items-center">
                       <IndianRupee size={22} className="mr-1" /> {selectedItem.price}
                     </div>

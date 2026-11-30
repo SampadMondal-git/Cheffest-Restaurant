@@ -7,6 +7,7 @@ const feedbackModel = new mongoose.Schema({
     },
     city: {
         type: String,
+        required: true,
     },
     email: {
         type: String,
@@ -20,9 +21,13 @@ const feedbackModel = new mongoose.Schema({
         type: String,
         required: true,
     },
+    isFeatured: {
+        type: Boolean,
+        default: false,
+    },
     status: {
         type: String,
-        enum: ["new", "in-progress", "resolved"],
+        enum: ["new", "reviewed", "under-review", "action-required", "implemented", "archived", "seen", "replied", "resolved", "in-progress"],
         default: "new",
     },
 }, {

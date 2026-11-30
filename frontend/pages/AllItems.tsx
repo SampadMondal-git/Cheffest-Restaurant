@@ -522,7 +522,7 @@ function OurMenu() {
           <span className="text-xl font-bold text-[#ff9900] flex items-center">
             <IndianRupee size={16} className="mr-0.5" />{item.price}
           </span>
-          <span className="text-xs text-gray-400 capitalize bg-gray-50 px-2 py-1 rounded">
+          <span className="hidden sm:inline text-xs text-gray-400 capitalize bg-gray-50 px-2 py-1 rounded">
             {item.category}
           </span>
         </div>
@@ -579,49 +579,57 @@ function OurMenu() {
       </div>
 
       {/* Filters */}
-      <div className="flex flex-wrap items-center gap-2 mb-8">
-        {categoryFilterOptions.map((opt) => (
-          <button
-            key={opt.value}
-            onClick={() => setFilterCategory(opt.value as "all" | Category)}
-            className={`px-4 py-2 rounded-full text-sm font-medium transition cursor-pointer ${filterCategory === opt.value
-              ? "bg-[#ff9900] text-white shadow-md"
-              : "bg-white text-gray-700 border border-gray-200 hover:bg-orange-50"
-              }`}
-          >
-            {opt.label}
-          </button>
-        ))}
+      <div className="mb-8 flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2">
+        <div className="flex w-full flex-col gap-2 sm:w-auto">
+          <span className="text-xs font-semibold uppercase tracking-wide text-gray-500 sm:hidden">Category</span>
+          <div className="flex flex-wrap items-center gap-2">
+            {categoryFilterOptions.map((opt) => (
+              <button
+                key={opt.value}
+                onClick={() => setFilterCategory(opt.value as "all" | Category)}
+                className={`px-4 py-2 rounded-full text-sm font-medium transition cursor-pointer ${filterCategory === opt.value
+                  ? "bg-[#ff9900] text-white shadow-md"
+                  : "bg-white text-gray-700 border border-gray-200 hover:bg-orange-50"
+                  }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
 
-        <span className="w-px h-6 bg-gray-300 mx-1 hidden sm:block"></span>
-
-        <button
-          onClick={() => setDietFilter("all")}
-          className={`px-4 py-2 rounded-full text-sm font-medium transition cursor-pointer ${dietFilter === "all"
-            ? "bg-gray-800 text-white shadow-md"
-            : "bg-white text-gray-700 border border-gray-200 hover:bg-gray-100"
-            }`}
-        >
-          All
-        </button>
-        <button
-          onClick={() => setDietFilter("veg")}
-          className={`px-4 py-2 rounded-full text-sm font-medium transition cursor-pointer flex items-center gap-1 ${dietFilter === "veg"
-            ? "bg-green-600 text-white shadow-md"
-            : "bg-white text-green-700 border border-green-200 hover:bg-green-50"
-            }`}
-        >
-          <DietaryIcon type="veg" size={14} /> Veg
-        </button>
-        <button
-          onClick={() => setDietFilter("non-veg")}
-          className={`px-4 py-2 rounded-full text-sm font-medium transition cursor-pointer flex items-center gap-1 ${dietFilter === "non-veg"
-            ? "bg-red-600 text-white shadow-md"
-            : "bg-white text-red-700 border border-red-200 hover:bg-red-50"
-            }`}
-        >
-          <DietaryIcon type="non-veg" size={14} /> Non-Veg
-        </button>
+        <div className="flex w-full flex-col gap-2 border-t border-gray-200 pt-3 sm:w-auto sm:flex-row sm:items-center sm:border-l sm:border-t-0 sm:pt-0 sm:pl-3">
+          <span className="text-xs font-semibold uppercase tracking-wide text-gray-500 sm:hidden">Type</span>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setDietFilter("all")}
+              className={`px-4 py-2 rounded-full text-sm font-medium transition cursor-pointer ${dietFilter === "all"
+                ? "bg-gray-800 text-white shadow-md"
+                : "bg-white text-gray-700 border border-gray-200 hover:bg-gray-100"
+                }`}
+            >
+              All
+            </button>
+            <button
+              onClick={() => setDietFilter("veg")}
+              className={`px-4 py-2 rounded-full text-sm font-medium transition cursor-pointer flex items-center gap-1 ${dietFilter === "veg"
+                ? "bg-green-600 text-white shadow-md"
+                : "bg-white text-green-700 border border-green-200 hover:bg-green-50"
+                }`}
+            >
+              <DietaryIcon type="veg" size={14} /> Veg
+            </button>
+            <button
+              onClick={() => setDietFilter("non-veg")}
+              className={`px-4 py-2 rounded-full text-sm font-medium transition cursor-pointer flex items-center gap-1 ${dietFilter === "non-veg"
+                ? "bg-red-600 text-white shadow-md"
+                : "bg-white text-red-700 border border-red-200 hover:bg-red-50"
+                }`}
+            >
+              <DietaryIcon type="non-veg" size={14} /> Non-Veg
+            </button>
+          </div>
+        </div>
       </div>
 
       {/* Grouped Items */}
@@ -706,7 +714,7 @@ function OurMenu() {
                 <Eye size={22} className="text-[#ff9900]" />
                 <div>
                   <h2 className="text-lg md:text-xl font-semibold text-gray-900">{selectedItem.name}</h2>
-                  <div className="text-xs text-gray-500 mt-0.5">{selectedItem.category.replace("-", " ")}</div>
+                  <div className="hidden sm:block text-xs text-gray-500 mt-0.5">{selectedItem.category.replace("-", " ")}</div>
                 </div>
               </div>
               <div className="flex items-center gap-3">
@@ -778,10 +786,10 @@ function OurMenu() {
                         )}
                       </span>
                     )}
-                    <span className="text-sm text-gray-500">{selectedItem.category.replace("-", " ")}</span>
+                    <span className="hidden sm:inline text-sm text-gray-500">{selectedItem.category.replace("-", " ")}</span>
                   </div>
                   <div className="text-right">
-                    <div className="text-sm text-gray-500">Price</div>
+                    <div className="hidden sm:block text-sm text-gray-500">Price</div>
                     <div className="text-3xl font-extrabold text-[#ff9900] flex items-center">
                       <IndianRupee size={22} className="mr-1" /> {selectedItem.price}
                     </div>
