@@ -11,23 +11,31 @@ html {
 
 @keyframes popular-dish-enter-next {
     from {
-        opacity: 0;
-        transform: translateX(18px);
+        transform: translateX(100%);
     }
     to {
-        opacity: 1;
         transform: translateX(0);
     }
 }
 
 @keyframes popular-dish-enter-previous {
     from {
-        opacity: 0;
-        transform: translateX(-18px);
+        transform: translateX(-100%);
     }
     to {
-        opacity: 1;
         transform: translateX(0);
+    }
+}
+
+@keyframes popular-dishes-slide {
+    to {
+        transform: translateX(var(--popular-slide-distance));
+    }
+}
+
+@keyframes popular-dish-fade-out {
+    to {
+        opacity: 0;
     }
 }
 
@@ -38,11 +46,32 @@ html {
 }
 
 .popular-dish-enter-next {
-    animation: popular-dish-enter-next 900ms ease-in-out both;
+    animation: popular-dish-enter-next 1200ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .popular-dish-enter-previous {
-    animation: popular-dish-enter-previous 900ms ease-in-out both;
+    animation: popular-dish-enter-previous 1200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.popular-dishes-viewport {
+    --popular-dishes-gap: 1.5rem;
+    --popular-dish-width: 100%;
+}
+
+.popular-dishes-track {
+    gap: var(--popular-dishes-gap);
+}
+
+.popular-dish-card {
+    flex: 0 0 var(--popular-dish-width);
+}
+
+.popular-dishes-track-advance {
+    animation: popular-dishes-slide 1200ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.popular-dishes-track-advance .popular-dish-card:first-child {
+    animation: popular-dish-fade-out 1200ms ease-out forwards;
 }
 
 .testimonial-viewport {
@@ -75,6 +104,27 @@ html {
 }
 
 @media (min-width: 640px) {
+    .popular-dishes-viewport {
+        --popular-dishes-gap: 2rem;
+    }
+
+    .popular-dishes-count-1 {
+        --popular-slide-distance: calc(-100% - 2rem);
+    }
+
+    .popular-dishes-count-2,
+    .popular-dishes-count-3 {
+        --popular-dish-width: calc(50% - 1rem);
+    }
+
+    .popular-dishes-count-2 {
+        --popular-slide-distance: calc(-50% - 1rem);
+    }
+
+    .popular-dishes-count-3 {
+        --popular-slide-distance: calc(-50% - 1rem);
+    }
+
     .testimonial-viewport {
         --testimonial-gap: 1.5rem;
     }
@@ -89,6 +139,24 @@ html {
 }
 
 @media (min-width: 1024px) {
+    .popular-dishes-viewport {
+        --popular-dishes-gap: 2.5rem;
+    }
+
+    .popular-dishes-count-1 {
+        --popular-slide-distance: calc(-100% - 2.5rem);
+    }
+
+    .popular-dishes-count-2 {
+        --popular-dish-width: calc(50% - 1.25rem);
+        --popular-slide-distance: calc(-50% - 1.25rem);
+    }
+
+    .popular-dishes-count-3 {
+        --popular-dish-width: calc(33.333% - 1.667rem);
+        --popular-slide-distance: calc(-33.333% - 0.833rem);
+    }
+
     .testimonial-viewport {
         --testimonial-gap: 2.5rem;
     }
@@ -105,6 +173,8 @@ html {
 @media (prefers-reduced-motion: reduce) {
     .popular-dish-enter-next,
     .popular-dish-enter-previous,
+    .popular-dishes-track-advance .popular-dish-card:first-child,
+    .popular-dishes-track-advance,
     .testimonial-track-advance .testimonial-card {
         animation: none;
     }

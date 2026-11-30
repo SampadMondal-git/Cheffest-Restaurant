@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import user from '../../src/assets/icons/user.png';
 import { getTestimonials, type Testimonial as TestimonialRecord } from '../../api/feedback';
+import usePageScrolling from './usePageScrolling';
 
-const TESTIMONIAL_ROTATION_INTERVAL = 8000;
+const TESTIMONIAL_ROTATION_INTERVAL = 5250;
 const TESTIMONIAL_TRANSITION_DURATION = 750;
 
 function Testimonial() {
@@ -12,6 +13,7 @@ function Testimonial() {
     const [isDesktop, setIsDesktop] = useState(() => window.matchMedia('(min-width: 1024px)').matches);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(false);
+    const isPageScrolling = usePageScrolling();
 
     useEffect(() => {
         const desktopQuery = window.matchMedia('(min-width: 1024px)');
@@ -46,6 +48,7 @@ function Testimonial() {
 
     useEffect(() => {
         if (
+            isPageScrolling ||
             testimonials.length <= 1 ||
             (isDesktop && testimonials.length <= 3) ||
             window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -67,7 +70,7 @@ function Testimonial() {
 
         scheduleNextSwap();
         return () => window.clearTimeout(timer);
-    }, [testimonials.length, isDesktop]);
+    }, [testimonials.length, isDesktop, isPageScrolling]);
 
     const visibleTestimonials = Array.from(
         { length: Math.min(4, testimonials.length) },
@@ -103,7 +106,7 @@ function Testimonial() {
                 <div className="testimonial-viewport w-full overflow-hidden my-6 sm:my-8 lg:my-12">
                     <div
                         key={activeIndex}
-                        className={`feedback-container testimonial-track flex flex-nowrap items-stretch${isAdvancing ? ' testimonial-track-advance' : ''}`}
+                        className={`feedback-container testimonial-track flex flex-nowrap items-stretch${isAdvancing && !isPageScrolling ? ' testimonial-track-advance' : ''}`}
                         role="region"
                         aria-label="Customer testimonials"
                         aria-roledescription="carousel"

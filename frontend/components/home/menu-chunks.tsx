@@ -18,6 +18,7 @@ import {
 import { useCart } from "../../src/contexts/useCart";
 import Loader from "../global/loader";
 import { getOptimizedCloudinaryUrl } from "../../utils/cloudinaryImage";
+import usePageScrolling from "./usePageScrolling";
 
 // ----- Types -----
 type Item = {
@@ -81,7 +82,7 @@ const ReviewsSection = ({
     onReviewAdded,
 }: {
     itemId: string;
-    onReviewAdded: (newCount: number) => void;
+    onReviewAdded: (averageRating: number, reviewCount: number) => void;
 }) => {
     const [reviews, setReviews] = useState<Review[]>([]);
     const [reviewsLoading, setReviewsLoading] = useState(true);
@@ -118,9 +119,9 @@ const ReviewsSection = ({
         if (!newRating) return;
         try {
             setSubmitting(true);
-            await postReview(itemId, newRating, newComment.trim());
+            const result = await postReview(itemId, newRating, newComment.trim());
             await fetchReviews();
-            onReviewAdded(reviews.length + 1);
+            onReviewAdded(Number(result.averageRating), result.reviewCount);
             setNewRating(0);
             setNewComment("");
         } catch {
@@ -206,7 +207,9 @@ function Menu() {
     const [error, setError] = useState<string | null>(null);
     const [activePopularIndex, setActivePopularIndex] = useState(0);
     const [popularDirection, setPopularDirection] = useState<"next" | "previous">("next");
+    const [isPopularAdvancing, setIsPopularAdvancing] = useState(false);
     const popularTouchStart = useRef<{ x: number; y: number } | null>(null);
+    const isPageScrolling = usePageScrolling();
 
     // Detail modal state
     const [selectedItem, setSelectedItem] = useState<Item | null>(null);
@@ -242,22 +245,39 @@ function Menu() {
         };
     }, [selectedItem]);
 
-    // Top 3 highest‑rated items
+    // Top 6 highest-rated items
     const popularItems = [...items]
-        .sort((a, b) => (b.averageRating ?? 0) - (a.averageRating ?? 0))
-        .slice(0, 3);
+        .sort(
+            (a, b) =>
+                (b.averageRating ?? 0) - (a.averageRating ?? 0) ||
+                (b.reviewCount ?? 0) - (a.reviewCount ?? 0)
+        )
+        .slice(0, 6);
     const popularItemCount = popularItems.length;
 
     useEffect(() => {
-        if (popularItemCount < 2) return;
+        if (popularItemCount < 2 || isPageScrolling || isPopularAdvancing) {
+            return;
+        }
 
         const timeout = window.setTimeout(() => {
             setPopularDirection("next");
-            setActivePopularIndex((index) => (index + 1) % popularItemCount);
-        }, 5000);
-
+            setIsPopularAdvancing(true);
+        }, 4250);
         return () => window.clearTimeout(timeout);
-    }, [activePopularIndex, popularItemCount]);
+    }, [activePopularIndex, isPageScrolling, isPopularAdvancing, popularItemCount]);
+
+    useEffect(() => {
+        if (!isPopularAdvancing) {
+            return;
+        }
+
+        const timeout = window.setTimeout(() => {
+            setActivePopularIndex((index) => (index + 1) % popularItemCount);
+            setIsPopularAdvancing(false);
+        }, 1200);
+        return () => window.clearTimeout(timeout);
+    }, [isPopularAdvancing, popularItemCount]);
 
     // Open detail modal
     const openDetailModal = (item: Item) => {
@@ -274,19 +294,24 @@ function Menu() {
         setRelatedItems([]);
     };
 
-    // Update review count locally after a new review
-    const handleReviewAdded = (itemId: string) => {
+    // Update the rating locally so popular dishes are re-ranked immediately.
+    const handleReviewAdded = (itemId: string, averageRating: number, reviewCount: number) => {
         setItems((prev) =>
             prev.map((item) =>
                 item._id === itemId
-                    ? { ...item, reviewCount: (item.reviewCount ?? 0) + 1 }
+                    ? { ...item, averageRating, reviewCount }
                     : item
             )
         );
         setSelectedItem((prev) =>
             prev && prev._id === itemId
-                ? { ...prev, reviewCount: (prev.reviewCount ?? 0) + 1 }
+                ? { ...prev, averageRating, reviewCount }
                 : prev
+        );
+        setRelatedItems((prev) =>
+            prev.map((item) =>
+                item._id === itemId ? { ...item, averageRating, reviewCount } : item
+            )
         );
     };
 
@@ -454,11 +479,23 @@ function Menu() {
                     )}
                 </div>
 
-                <div className="hidden w-full grid-cols-2 gap-6 px-2 py-8 sm:grid sm:gap-8 sm:px-4 md:px-8 md:py-12 lg:grid-cols-3 lg:px-24">
+                <div className="popular-dishes-viewport hidden w-full overflow-hidden py-8 sm:block sm:px-4 md:px-8 md:py-12 lg:px-24">
                     {popularItems.length > 0 ? (
-                        popularItems.map((item) => renderDishCard(item))
+                        <div
+                            key={activePopularIndex}
+                            className={`popular-dishes-track popular-dishes-count-${Math.min(popularItemCount, 3)} flex flex-nowrap items-stretch${isPopularAdvancing ? " popular-dishes-track-advance" : ""}`}
+                        >
+                            {Array.from(
+                                { length: Math.min(popularItemCount, 3) + (isPopularAdvancing ? 1 : 0) },
+                                (_, index) => popularItems[(activePopularIndex + index) % popularItemCount]
+                            ).map((item, index) => (
+                                <div key={`${item._id}-${index}`} className="popular-dish-card">
+                                    {renderDishCard(item)}
+                                </div>
+                            ))}
+                        </div>
                     ) : (
-                        <p className="text-gray-600 col-span-full">No dishes available yet.</p>
+                        <p className="text-gray-600">No dishes available yet.</p>
                     )}
                 </div>
 
@@ -654,7 +691,9 @@ function Menu() {
                                 {/* Reviews */}
                                 <ReviewsSection
                                     itemId={selectedItem._id}
-                                    onReviewAdded={() => handleReviewAdded(selectedItem._id)}
+                                    onReviewAdded={(averageRating, reviewCount) =>
+                                        handleReviewAdded(selectedItem._id, averageRating, reviewCount)
+                                    }
                                 />
 
                                 {/* Related Dishes */}
