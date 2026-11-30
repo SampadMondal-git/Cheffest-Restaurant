@@ -366,6 +366,12 @@ function PopularDishes() {
               Non-Veg
             </span>
           )}
+          {item.category === "dessert" && (
+            <span className={`absolute left-3 ${dietType === "veg" || dietType === "non-veg" ? "top-14" : "top-3"} inline-flex items-center gap-1.5 rounded-full border-2 border-blue-500 bg-blue-100 px-3 py-1.5 text-xs font-bold text-blue-700 shadow-sm`}>
+              <IceCream size={16} aria-hidden="true" />
+              Dessert
+            </span>
+          )}
           <div className="absolute bottom-3 right-3 flex gap-2 opacity-100 transition-opacity duration-200 md:pointer-events-none md:opacity-0 md:group-hover:pointer-events-auto md:group-hover:opacity-100">
             <button
               type="button"
