@@ -40,8 +40,8 @@ export const getOrderStats = async (): Promise<DataResponse<Record<string, numbe
     return response.data;
 };
 
-export const createOrder = async (items: OrderItemInput[], tableNumber: number, specialInstructions = ""): Promise<DataResponse<Order>> => {
-    const response = await apiClient.post<DataResponse<Order>>("/order/add-order", { items, tableNumber, specialInstructions }, {
+export const createOrder = async (items: OrderItemInput[], tableNumber: number, specialInstructions = "", tipAmount = 0): Promise<DataResponse<Order>> => {
+    const response = await apiClient.post<DataResponse<Order>>("/order/add-order", { items, tableNumber, specialInstructions, tipAmount }, {
         withCredentials: true,
     });
     return response.data;

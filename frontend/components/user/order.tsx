@@ -236,10 +236,16 @@ const Orders = () => {
                                                     <span>₹{order.sGst.toFixed(2)}</span>
                                                 </div>
                                             )}
-                                            {order.serviceCharge > 0 && (
+                                            {(order.tipAmount ?? 0) > 0 && (
                                                 <div className="flex justify-between text-sm text-gray-600">
-                                                    <span>Service Charge (10%)</span>
-                                                    <span>₹{order.serviceCharge.toFixed(2)}</span>
+                                                    <span>Optional tip</span>
+                                                    <span>₹{(order.tipAmount ?? 0).toFixed(2)}</span>
+                                                </div>
+                                            )}
+                                            {Math.abs(order.roundOff ?? 0) > 0 && (
+                                                <div className="flex justify-between text-sm text-gray-600">
+                                                    <span>Round-off</span>
+                                                    <span>{(order.roundOff ?? 0) > 0 ? "+" : ""}₹{(order.roundOff ?? 0).toFixed(2)}</span>
                                                 </div>
                                             )}
                                             <div className="flex justify-between items-center pt-2 border-t border-gray-200/60">

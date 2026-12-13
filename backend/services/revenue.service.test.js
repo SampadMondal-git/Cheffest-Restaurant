@@ -8,7 +8,8 @@ const createOrder = (overrides = {}) => ({
   totalAmount: 1200,
   cGst: 60,
   sGst: 60,
-  serviceCharge: 80,
+  tipAmount: 80,
+  roundOff: 0,
   createdAt: new Date('2026-08-01T12:00:00.000Z'),
   payment: [{ method: 'card', status: 'paid' }],
   orderType: 'dine-in',
@@ -32,10 +33,27 @@ test('builds a dashboard payload with revenue, tax, and best-performing day data
 
   assert.equal(result.overview.totalRevenue, 2100);
   assert.equal(result.taxSummary.subtotal, 1700);
-  assert.equal(result.taxSummary.totalTaxCollected, 400);
+  assert.equal(result.taxSummary.tips, 160);
+  assert.equal(result.taxSummary.roundOff, 0);
+  assert.equal(result.taxSummary.totalTaxCollected, 240);
   assert.equal(result.paymentBreakdown.length, 2);
   assert.equal(result.paymentBreakdown.find((payment) => payment.label === 'Cash')?.amount, 900);
   assert.equal(result.bestPerformingDays.topDays[0].date, '2026-08-01');
+});
+
+test('excludes the round-off adjustment when calculating order subtotal', () => {
+  const result = buildRevenueDashboardData([
+    createOrder({
+      totalAmount: 120,
+      cGst: 5,
+      sGst: 5,
+      tipAmount: 10,
+      roundOff: 0.2,
+    }),
+  ], { range: 'custom', startDate: '2026-08-01', endDate: '2026-08-01' });
+
+  assert.equal(result.taxSummary.subtotal, 99.8);
+  assert.equal(result.taxSummary.roundOff, 0.2);
 });
 
 test('builds monthly export rows with served and cancelled order counts', () => {

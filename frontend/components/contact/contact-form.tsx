@@ -114,6 +114,18 @@ function ContactForm() {
                                 </label>
                             ))}
                         </fieldset>
+                        <blockquote className="relative overflow-hidden rounded-xl border border-orange-200 bg-linear-to-r from-orange-50 to-white px-5 py-4 text-left sm:col-span-2" role="note">
+                            <span className="absolute left-3 top-1 text-4xl font-serif leading-none text-[#ff9900]/30" aria-hidden="true">
+                                “
+                            </span>
+                            <p className="relative pl-7 text-sm leading-6 text-gray-600">
+                                Use <span className="font-semibold text-gray-900">Message</span> for questions or direct inquiries.
+                                For suggestions or opinions, please use <span className="font-semibold text-gray-900">Feedback</span>.
+                            </p>
+                            <span className="absolute bottom-1 right-4 text-4xl font-serif leading-none text-[#ff9900]/30" aria-hidden="true">
+                                ”
+                            </span>
+                        </blockquote>
                         <input
                             type="text"
                             placeholder="Name"

@@ -140,12 +140,11 @@ function getRevenueAmount(order) {
 function getTaxAmount(order) {
   const cGst = Number(order.cGst || 0);
   const sGst = Number(order.sGst || 0);
-  const serviceCharge = Number(order.serviceCharge || 0);
-  return cGst + sGst + serviceCharge;
+  return cGst + sGst;
 }
 
 function getSubtotal(order) {
-  return Math.max(0, Number(order.totalAmount || 0) - getTaxAmount(order));
+  return Math.max(0, Number(order.totalAmount || 0) - getTaxAmount(order) - Number(order.tipAmount || 0) - Number(order.roundOff || 0));
 }
 
 function isWithinRange(orderDate, startDate, endDate) {
@@ -457,7 +456,8 @@ function buildTaxSummary(orders) {
   return {
     subtotal,
     gstVat: completedOrders.reduce((sum, order) => sum + (Number(order.cGst || 0) + Number(order.sGst || 0)), 0),
-    serviceCharge: completedOrders.reduce((sum, order) => sum + Number(order.serviceCharge || 0), 0),
+    tips: completedOrders.reduce((sum, order) => sum + Number(order.tipAmount || 0), 0),
+    roundOff: completedOrders.reduce((sum, order) => sum + Number(order.roundOff || 0), 0),
     totalTaxCollected,
     finalRevenue,
   };

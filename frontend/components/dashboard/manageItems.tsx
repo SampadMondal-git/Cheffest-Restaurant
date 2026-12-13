@@ -625,15 +625,21 @@ function ManageItems() {
 
   /* ---- Main Render ---- */
   return (
-    <div className="min-h-screen bg-gray-50 p-6 pb-10">
+    <div className="min-h-screen bg-linear-to-br from-[#fffaf3] to-[#ffe8c8] p-6 pb-10">
       {/* Header */}
       <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-8">
         <div>
+          <div className="inline-flex items-center gap-2 mb-2">
+            <div className="w-3 h-3 bg-green-500 rounded-full"></div>
+            <span className="text-sm font-semibold text-[#ff9900] tracking-wide uppercase">Menu Management</span>
+          </div>
           <div className="flex items-center gap-3">
             <DashboardBackButton />
-            <h1 className="text-3xl font-bold text-gray-800 tracking-tight">Menu Items</h1>
+            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-gray-900 leading-tight">
+              Manage <span className="text-[#ff9900]">Menu Items</span>
+            </h1>
           </div>
-          <p className="text-gray-500 mt-1">Browse, manage & update your menu</p>
+          <p className="text-lg text-gray-600 mt-2 max-w-2xl">Browse, manage &amp; update your menu.</p>
         </div>
         <div className="flex w-full min-w-0 items-center gap-2 md:w-auto md:gap-3">
           <div className="relative min-w-0 flex-1 md:w-64 md:flex-none">

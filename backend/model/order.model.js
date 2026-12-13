@@ -52,9 +52,14 @@ const orderModel = new mongoose.Schema({
         required: true,
         min: 0,
     },
-    serviceCharge: {
+    tipAmount: {
         type: Number,
         min: 0,
+        default: 0,
+    },
+    roundOff: {
+        type: Number,
+        default: 0,
     },
     totalAmount: {
         type: Number,

@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getUserDetailsByToken, updateUserDetailsByToken } from '../../api/manageUser';
+import { useAuth } from '../../src/contexts/useAuth';
 
 function Profile() {
+  const { updateUser: updateAuthUser } = useAuth();
   const [user, setUser] = useState({
     name: ''
   });
@@ -15,6 +17,7 @@ function Profile() {
 
   const [isFirstTime] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isConfirmingUpdate, setIsConfirmingUpdate] = useState(false);
 
   useEffect(() => {
     const fetchUserDetails = async () => {
@@ -39,17 +42,30 @@ function Profile() {
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setIsConfirmingUpdate(true);
+  };
+
+  const handleConfirmUpdate = async () => {
     setIsSubmitting(true);
     try {
       const newData = await updateUserDetailsByToken(formData.name, formData.phone, formData.email);
       const firstName = newData.data.name.split(" ")[0];
       setUser({ name: firstName });
-      // Optional: show success message
+      updateAuthUser({
+        name: newData.data.name,
+        phone: newData.data.phone || '',
+        email: newData.data.email || ''
+      });
+      setIsConfirmingUpdate(false);
     } catch (error) {
       console.error(error);
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  const handleCancelUpdate = () => {
+    setIsConfirmingUpdate(false);
   };
 
   const navigate = useNavigate();
@@ -152,6 +168,7 @@ function Profile() {
 
             <button
               onClick={() => navigate(-1)}
+              type="button"
               className="w-full text-red-500 cursor-pointer"
             >
               Go Back
@@ -164,6 +181,39 @@ function Profile() {
           </p>
         </div>
       </div>
+
+      {isConfirmingUpdate && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="confirm-profile-update-title"
+        >
+          <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl">
+            <h2 id="confirm-profile-update-title" className="text-lg font-bold text-gray-900">
+              Update profile?
+            </h2>
+            <div className="mt-5 flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={handleCancelUpdate}
+                disabled={isSubmitting}
+                className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-100 cursor-pointer disabled:cursor-not-allowed disabled:opacity-70"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmUpdate}
+                disabled={isSubmitting}
+                className="rounded-lg bg-[#ff9900] px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#e68a00] cursor-pointer disabled:cursor-not-allowed disabled:opacity-70"
+              >
+                {isSubmitting ? 'Updating...' : 'Update'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

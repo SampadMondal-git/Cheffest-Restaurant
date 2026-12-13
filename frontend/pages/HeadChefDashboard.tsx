@@ -51,6 +51,19 @@ const STATUS_OPTIONS = [
   "cancelled",
 ] as const;
 
+const getAllowedNextStatuses = (currentStatus: string): string[] => {
+  const allowedTransitions: Record<string, string[]> = {
+    pending: ["accepted", "cancelled"],
+    accepted: ["preparing", "cancelled"],
+    preparing: ["ready", "cancelled"],
+    ready: ["served"],
+    served: [],
+    cancelled: [],
+  };
+
+  return allowedTransitions[currentStatus] ?? [];
+};
+
 // Extended style: added border color for each status
 const STATUS_STYLES: Record<string, { bg: string; text: string; border: string; icon: ReactNode }> = {
   pending: {
@@ -123,6 +136,8 @@ export default function HeadChefDashboard() {
   }, [fetchOrders]);
 
   const handleStatusSelection = (order: Order, newStatus: string) => {
+    if (!getAllowedNextStatuses(order.status).includes(newStatus)) return;
+
     setPendingChange({
       orderId: order._id,
       orderNumber: order.orderNumber,
@@ -168,10 +183,6 @@ export default function HeadChefDashboard() {
     return matchesSearch && matchesStatus;
   });
 
-  const activeOrdersCount = orders.filter(
-    (order) => !["served", "cancelled"].includes(order.status)
-  ).length;
-
   return (
     <div className="min-h-screen bg-[linear-gradient(135deg,#fffaf3_0%,#ffe8c8_100%)] p-4 md:p-6">
       <div className="mx-auto max-w-7xl space-y-6">
@@ -199,20 +210,6 @@ export default function HeadChefDashboard() {
               Refresh
             </button>
           </div>
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {[
-            { label: "Total Orders", value: orders.length, accent: "text-gray-800" },
-            { label: "Active Orders", value: activeOrdersCount, accent: "text-[#ff9900]" },
-            { label: "Ready to Serve", value: orders.filter((order) => order.status === "ready").length, accent: "text-green-600" },
-            { label: "Cancelled", value: orders.filter((order) => order.status === "cancelled").length, accent: "text-red-500" },
-          ].map((card) => (
-            <div key={card.label} className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
-              <p className="text-sm text-gray-500">{card.label}</p>
-              <p className={`mt-2 text-2xl font-bold ${card.accent}`}>{card.value}</p>
-            </div>
-          ))}
         </div>
 
         <div className="flex flex-col gap-4 rounded-3xl border border-orange-100 bg-white/90 p-4 shadow-sm sm:flex-row md:p-5">
@@ -266,6 +263,7 @@ export default function HeadChefDashboard() {
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {filteredOrders.map((order) => {
               const statusStyle = STATUS_STYLES[order.status] || STATUS_STYLES.pending;
+              const allowedNextStatuses = getAllowedNextStatuses(order.status);
 
               return (
                 <div key={order._id} className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm transition hover:shadow-md">
@@ -319,9 +317,9 @@ export default function HeadChefDashboard() {
                     <p className="mb-2 text-xs font-medium uppercase tracking-wider text-gray-400">
                       Update status
                     </p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {STATUS_OPTIONS.map((status) => {
-                        const isCurrent = status === order.status;
+                    {allowedNextStatuses.length > 0 ? (
+                      <div className="flex flex-wrap gap-1.5">
+                        {allowedNextStatuses.map((status) => {
                         const style = STATUS_STYLES[status];
                         return (
                           <button
@@ -331,22 +329,23 @@ export default function HeadChefDashboard() {
                               inline-flex items-center gap-1.5 whitespace-nowrap rounded-full 
                               px-3 py-1 text-xs font-medium transition-all 
                               hover:scale-105 hover:shadow-sm focus:outline-none cursor-pointer
-                              ${
-                                isCurrent
-                                  ? `${style.bg} ${style.text} border-2 ${style.border} shadow-sm`
-                                  : "border border-gray-200 bg-white text-gray-600 hover:border-gray-300"
-                              }
+                              border border-gray-200 bg-white text-gray-600 hover:border-gray-300
                             `}
                           >
                             {style.icon}
                             {status.charAt(0).toUpperCase() + status.slice(1)}
                           </button>
                         );
-                      })}
-                    </div>
-                    <p className="mt-1 text-xs text-gray-400">
-                      Click any status to change (confirmation required)
-                    </p>
+                        })}
+                      </div>
+                    ) : (
+                      <p className="text-xs font-medium text-gray-500">Status is final</p>
+                    )}
+                    {allowedNextStatuses.length > 0 && (
+                      <p className="mt-1 text-xs text-gray-400">
+                        Select the next status only (confirmation required)
+                      </p>
+                    )}
                   </div>
                 </div>
               );

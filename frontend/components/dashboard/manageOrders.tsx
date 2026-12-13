@@ -821,12 +821,18 @@ function ManageOrders() {
                                                     ₹{tax.sgst.toFixed(2)}
                                                 </span>
                                             </div>
-                                            <div className="mt-1 flex justify-between text-sm text-gray-600">
-                                                <span>Service Charge (10%)</span>
-                                                <span>
-                                                    ₹{(order.serviceCharge || 0).toFixed(2)}
-                                                </span>
-                                            </div>
+                                            {(order.tipAmount ?? 0) > 0 && (
+                                                <div className="mt-1 flex justify-between text-sm text-gray-600">
+                                                    <span>Optional tip</span>
+                                                    <span>₹{(order.tipAmount ?? 0).toFixed(2)}</span>
+                                                </div>
+                                            )}
+                                            {Math.abs(order.roundOff ?? 0) > 0 && (
+                                                <div className="mt-1 flex justify-between text-sm text-gray-600">
+                                                    <span>Round-off</span>
+                                                    <span>{(order.roundOff ?? 0) > 0 ? "+" : ""}₹{(order.roundOff ?? 0).toFixed(2)}</span>
+                                                </div>
+                                            )}
 
                                             <div className="mt-2 pt-2 border-t-2 border-gray-200 flex justify-between items-center">
                                                 <span className="text-sm font-bold text-gray-700">
@@ -1035,12 +1041,18 @@ function ManageOrders() {
                                                         ₹{tax.sgst.toFixed(2)}
                                                     </span>
                                                 </div>
-                                                <div className="mt-0.5 flex justify-between text-sm text-gray-600">
-                                                    <span>Service Charge (10%)</span>
-                                                    <span>
-                                                        ₹{(selectedOrder.serviceCharge || 0).toFixed(2)}
-                                                    </span>
-                                                </div>
+                                                {(selectedOrder.tipAmount ?? 0) > 0 && (
+                                                    <div className="mt-0.5 flex justify-between text-sm text-gray-600">
+                                                        <span>Optional tip</span>
+                                                        <span>₹{(selectedOrder.tipAmount ?? 0).toFixed(2)}</span>
+                                                    </div>
+                                                )}
+                                                {Math.abs(selectedOrder.roundOff ?? 0) > 0 && (
+                                                    <div className="mt-0.5 flex justify-between text-sm text-gray-600">
+                                                        <span>Round-off</span>
+                                                        <span>{(selectedOrder.roundOff ?? 0) > 0 ? "+" : ""}₹{(selectedOrder.roundOff ?? 0).toFixed(2)}</span>
+                                                    </div>
+                                                )}
                                             </>
                                         );
                                     })()}

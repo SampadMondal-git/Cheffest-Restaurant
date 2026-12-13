@@ -17,6 +17,8 @@ import {
 
 interface RevenuePoint {
   month: string;
+  monthIndex: number;
+  year: number;
   revenue: number;      // in rupees
   totalOrders: number;
   servedOrders: number;
@@ -85,7 +87,7 @@ const getPercentageChange = (current: number, previous: number) => {
 
 const RestaurantDashboard: React.FC = () => {
   const [timeFilter, setTimeFilter] = React.useState<'6m' | '12m' | 'all'>('6m');
-  const [hoveredPoint, setHoveredPoint] = React.useState<RevenuePoint | null>(null);
+  const [currentDate, setCurrentDate] = React.useState(() => new Date());
   const [hoveredIndex, setHoveredIndex] = React.useState<number | null>(null);
   const [revenueHistoryData, setRevenueHistoryData] = React.useState<RevenuePoint[]>([]);
   const [paymentMethods, setPaymentMethods] = React.useState<PaymentMethod[]>([]);
@@ -111,12 +113,11 @@ const RestaurantDashboard: React.FC = () => {
         getAllOrders(),
       ]);
       const overview = revenueResponse?.overview ?? {};
-      const series = revenueResponse?.trend?.series ?? [];
       const orders: Order[] = ordersResponse?.data ?? [];
       const servedOrders = orders.filter((order) => order.status === 'served');
       const itemMap = new Map<string, TopItem>();
-      const currentMonthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
-      const previousMonthStart = new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1);
+      const currentMonthStart = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
+      const previousMonthStart = new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1);
       const currentMonthOrders = servedOrders.filter((order) => {
         const createdAt = new Date(order.createdAt ?? 0);
         return createdAt >= currentMonthStart;
@@ -143,6 +144,7 @@ const RestaurantDashboard: React.FC = () => {
 
       orders.forEach((order) => {
         const date = new Date(order.createdAt ?? 0);
+        if (Number.isNaN(date.getTime())) return;
         const monthKey = `${date.getFullYear()}-${date.getMonth()}`;
         const current = monthlyOrderStats.get(monthKey) ?? {
           totalOrders: 0,
@@ -175,23 +177,40 @@ const RestaurantDashboard: React.FC = () => {
         });
       });
 
-      setRevenueHistoryData(series.map((point: { label: string; value: number }) => {
-        const monthIndex = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].indexOf(point.label);
-        const monthKey = `${new Date().getFullYear()}-${monthIndex}`;
+      const oldestOrderDate = orders.reduce<Date | null>((oldest, order) => {
+        const date = new Date(order.createdAt ?? 0);
+        if (Number.isNaN(date.getTime())) return oldest;
+        return oldest === null || date < oldest ? date : oldest;
+      }, null);
+      const historyStart = oldestOrderDate
+        ? new Date(oldestOrderDate.getFullYear(), oldestOrderDate.getMonth(), 1)
+        : currentMonthStart;
+      const history: RevenuePoint[] = [];
+      for (
+        let monthDate = new Date(historyStart);
+        monthDate <= currentMonthStart;
+        monthDate.setMonth(monthDate.getMonth() + 1)
+      ) {
+        const monthIndex = monthDate.getMonth();
+        const monthKey = `${monthDate.getFullYear()}-${monthIndex}`;
         const stats = monthlyOrderStats.get(monthKey) ?? {
           totalOrders: 0,
           servedOrders: 0,
           cancelledOrders: 0,
           revenue: 0,
         };
-        return {
-        month: getMonthLabel(point.label),
-        revenue: stats.revenue,
-        totalOrders: stats.totalOrders,
-        servedOrders: stats.servedOrders,
-        cancelledOrders: stats.cancelledOrders,
-        avgOrderValue: stats.servedOrders ? stats.revenue / stats.servedOrders : 0,
-      }; }));
+        history.push({
+          month: getMonthLabel(['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][monthIndex]),
+          monthIndex,
+          year: monthDate.getFullYear(),
+          revenue: stats.revenue,
+          totalOrders: stats.totalOrders,
+          servedOrders: stats.servedOrders,
+          cancelledOrders: stats.cancelledOrders,
+          avgOrderValue: stats.servedOrders ? stats.revenue / stats.servedOrders : 0,
+        });
+      }
+      setRevenueHistoryData(history);
       setPaymentMethods((paymentResponse ?? []).map((method: PaymentMethod) => ({
         label: method.label,
         amount: Number(method.amount ?? 0),
@@ -229,11 +248,24 @@ const RestaurantDashboard: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [currentDate]);
 
   React.useEffect(() => {
     void Promise.resolve().then(loadDashboard);
   }, [loadDashboard]);
+
+  React.useEffect(() => {
+    const now = new Date();
+    const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+    const timer = window.setTimeout(
+      () => {
+        setHoveredIndex(null);
+        setCurrentDate(new Date());
+      },
+      nextMonth.getTime() - now.getTime() + 1000,
+    );
+    return () => window.clearTimeout(timer);
+  }, [currentDate]);
 
   const totalPending = pendingOrders.reduce((sum, order) => sum + order.amount, 0);
 
@@ -243,8 +275,26 @@ const RestaurantDashboard: React.FC = () => {
   const filteredData = React.useMemo(() => {
     if (timeFilter === 'all') return revenueHistoryData;
     const months = timeFilter === '6m' ? 6 : 12;
-    return revenueHistoryData.slice(-months);
-  }, [revenueHistoryData, timeFilter]);
+    const firstMonth = new Date(currentDate.getFullYear(), currentDate.getMonth() - months + 1, 1);
+    return revenueHistoryData.filter((point) => {
+      const pointDate = new Date(point.year, point.monthIndex, 1);
+      return pointDate >= firstMonth && pointDate <= new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
+    });
+  }, [currentDate, revenueHistoryData, timeFilter]);
+  const currentMonthIndex = filteredData.findIndex(
+    (point) => point.year === currentDate.getFullYear() && point.monthIndex === currentDate.getMonth(),
+  );
+  const validHoveredIndex =
+    hoveredIndex !== null && hoveredIndex >= 0 && hoveredIndex < filteredData.length
+      ? hoveredIndex
+      : null;
+  const activeIndex = validHoveredIndex ?? currentMonthIndex;
+  const activePoint =
+    validHoveredIndex !== null
+      ? filteredData[validHoveredIndex]
+      : currentMonthIndex >= 0
+        ? filteredData[currentMonthIndex]
+        : null;
 
   const handleExport = async () => {
     try {
@@ -282,7 +332,7 @@ const RestaurantDashboard: React.FC = () => {
   // ─── Render ────────────────────────────────────────────────────────────
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800">
+    <div className="min-h-screen bg-linear-to-br from-[#fffaf3] to-[#ffe8c8] text-slate-800">
       {/* ─── Main Content ────────────────────────────────────────── */}
       <main className="px-4 py-6 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-6xl">
@@ -291,8 +341,14 @@ const RestaurantDashboard: React.FC = () => {
             <div className="flex items-center gap-3">
               <DashboardBackButton />
               <div>
-                <h1 className="text-2xl font-bold text-slate-900">Dashboard</h1>
-                <p className="text-sm text-slate-500">Real‑time revenue &amp; order overview</p>
+                <div className="inline-flex items-center gap-2 mb-2">
+                  <div className="w-3 h-3 bg-green-500 rounded-full"></div>
+                  <p className="text-sm font-semibold uppercase tracking-wide text-[#ff9900]">Revenue Management</p>
+                </div>
+                <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold leading-tight text-gray-900">
+                  Revenue <span className="text-[#ff9900]">Dashboard</span>
+                </h1>
+                <p className="mt-2 text-lg text-gray-600">Real-time revenue &amp; order overview.</p>
                 {lastUpdated && (
                   <p className="mt-1 text-xs text-slate-400">Updated {lastUpdated.toLocaleTimeString()}</p>
                 )}
@@ -370,7 +426,10 @@ const RestaurantDashboard: React.FC = () => {
                   {(['6m', '12m', 'all'] as const).map((filter) => (
                     <button
                       key={filter}
-                      onClick={() => setTimeFilter(filter)}
+                      onClick={() => {
+                        setHoveredIndex(null);
+                        setTimeFilter(filter);
+                      }}
                       className={`rounded-md px-3 py-1 transition-colors ${
                         timeFilter === filter
                           ? 'bg-white text-slate-800 shadow-sm'
@@ -396,11 +455,9 @@ const RestaurantDashboard: React.FC = () => {
                       const position = Math.max(0, Math.min(1, (chartX - padding.left) / innerWidth));
                       const index = Math.round(position * (filteredData.length - 1));
                       setHoveredIndex(index);
-                      setHoveredPoint(filteredData[index]);
                     }}
                     onMouseLeave={() => {
                       setHoveredIndex(null);
-                      setHoveredPoint(null);
                     }}
                   >
                     {/* Grid lines */}
@@ -433,10 +490,10 @@ const RestaurantDashboard: React.FC = () => {
                       strokeLinejoin="round"
                     />
 
-                    {hoveredIndex !== null && (
+                    {activeIndex >= 0 && (
                       <line
-                        x1={padding.left + (hoveredIndex / (filteredData.length - 1 || 1)) * innerWidth}
-                        x2={padding.left + (hoveredIndex / (filteredData.length - 1 || 1)) * innerWidth}
+                        x1={padding.left + (activeIndex / (filteredData.length - 1 || 1)) * innerWidth}
+                        x2={padding.left + (activeIndex / (filteredData.length - 1 || 1)) * innerWidth}
                         y1={padding.top}
                         y2={padding.top + innerHeight}
                         stroke="#f59e0b"
@@ -456,8 +513,8 @@ const RestaurantDashboard: React.FC = () => {
                           <circle
                             cx={x}
                             cy={y}
-                            r="4"
-                            fill="#f59e0b"
+                            r={i === activeIndex ? '6' : '4'}
+                            fill={i === activeIndex ? '#d97706' : '#f59e0b'}
                             stroke="white"
                             strokeWidth="1.5"
                           />
@@ -497,29 +554,29 @@ const RestaurantDashboard: React.FC = () => {
               </div>
 
               {/* Tooltip */}
-              {hoveredPoint && (
+              {activePoint && (
                 <div className="mt-3 rounded-xl border border-slate-200 bg-white p-3 shadow-lg text-sm">
-                  <p className="font-semibold text-slate-800">{hoveredPoint.month}</p>
+                  <p className="font-semibold text-slate-800">{activePoint.month} {activePoint.year}</p>
                   <div className="mt-1 grid grid-cols-2 gap-3 text-xs sm:grid-cols-5">
                     <div>
                       <span className="text-slate-500">Revenue</span>
-                      <p className="font-medium text-slate-900">{formatCurrency(hoveredPoint.revenue)}</p>
+                      <p className="font-medium text-slate-900">{formatCurrency(activePoint.revenue)}</p>
                     </div>
                     <div>
                       <span className="text-slate-500">Total Orders</span>
-                      <p className="font-medium text-slate-900">{hoveredPoint.totalOrders}</p>
+                      <p className="font-medium text-slate-900">{activePoint.totalOrders}</p>
                     </div>
                     <div>
                       <span className="text-slate-500">Served Orders</span>
-                      <p className="font-medium text-slate-900">{hoveredPoint.servedOrders}</p>
+                      <p className="font-medium text-slate-900">{activePoint.servedOrders}</p>
                     </div>
                     <div>
                       <span className="text-slate-500">Cancelled Orders</span>
-                      <p className="font-medium text-slate-900">{hoveredPoint.cancelledOrders}</p>
+                      <p className="font-medium text-slate-900">{activePoint.cancelledOrders}</p>
                     </div>
                     <div>
                       <span className="text-slate-500">Avg. Order Value</span>
-                      <p className="font-medium text-slate-900">{formatCurrency(hoveredPoint.avgOrderValue)}</p>
+                      <p className="font-medium text-slate-900">{formatCurrency(activePoint.avgOrderValue)}</p>
                     </div>
                   </div>
                 </div>
@@ -652,10 +709,6 @@ const RestaurantDashboard: React.FC = () => {
               </div>
             </div>
           </section>
-
-          <footer className="mt-8 text-center text-xs text-slate-400">
-            © {new Date().getFullYear()} Cheffest — Restaurant Management
-          </footer>
         </div>
       </main>
     </div>

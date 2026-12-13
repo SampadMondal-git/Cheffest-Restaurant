@@ -20,6 +20,7 @@ export type Order = {
   status: OrderStatus;
   tableNumber: number;
   totalAmount: number;
+  roundOff?: number;
   items: {
     item: string | { name: string };
     nameAtOrder: string;
@@ -31,7 +32,7 @@ export type Order = {
   user: string;
   createdAt: string;
   updatedAt: string;
-  serviceCharge: number;
+  tipAmount?: number;
   cGst: number;
   sGst: number;
   gst?: number;

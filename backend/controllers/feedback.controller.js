@@ -76,7 +76,7 @@ export const getAllFeedback = async (req, res) => {
         const limit = Math.min(50, Math.max(1, Number.parseInt(req.query.limit, 10) || 20));
         const status = req.query.status || "all";
 
-        if (!["all", "new", "reviewed", "under-review", "action-required", "implemented", "archived"].includes(status)) {
+        if (!["all", "new", "seen", "reviewed", "under-review", "action-required", "implemented", "archived"].includes(status)) {
             return res.status(400).json({ message: "Invalid communication status" });
         }
 
@@ -106,7 +106,7 @@ export const updateFeedbackStatus = async (req, res) => {
         if (!mongoose.isValidObjectId(req.params.id)) {
             return res.status(400).json({ message: "Invalid feedback ID" });
         }
-        if (!["new", "reviewed", "under-review", "action-required", "implemented", "archived"].includes(status)) {
+        if (!["new", "seen", "reviewed", "under-review", "action-required", "implemented", "archived"].includes(status)) {
             return res.status(400).json({ message: "Invalid communication status" });
         }
 

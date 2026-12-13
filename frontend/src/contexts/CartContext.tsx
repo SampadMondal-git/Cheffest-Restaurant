@@ -5,7 +5,6 @@ import { CartContext, type CartItem } from "./cartState";
 
 const STORAGE_KEY = "rlp_cart";
 const GST_RATE = 0.05;
-const SERVICE_CHARGE_RATE = 0.10;
 
 const normalizeStorageId = (id: string) =>
   id
@@ -143,9 +142,9 @@ const CartStateProvider: React.FC<{
 
   const itemCount = items.length;
   const subtotal = items.reduce((s, it) => s + it.qty * it.price, 0);
-  const gst = +(subtotal * GST_RATE).toFixed(2);
-  const serviceCharge = +(subtotal * SERVICE_CHARGE_RATE).toFixed(2);
-  const total = +(subtotal + gst + serviceCharge).toFixed(2);
+  const cGst = +(subtotal * (GST_RATE / 2)).toFixed(2);
+  const sGst = +(subtotal * (GST_RATE / 2)).toFixed(2);
+  const total = +(subtotal + cGst + sGst).toFixed(2);
 
   const open = () => setIsOpen(true);
   const close = () => setIsOpen(false);
@@ -153,7 +152,7 @@ const CartStateProvider: React.FC<{
 
   return (
     <CartContext.Provider
-      value={{ items, addItem, removeItem, updateQty, clearCart, itemCount, subtotal, gst, serviceCharge, total, isOpen, open, close, toggle }}
+      value={{ items, addItem, removeItem, updateQty, clearCart, itemCount, subtotal, cGst, sGst, total, isOpen, open, close, toggle }}
     >
       {children}
     </CartContext.Provider>

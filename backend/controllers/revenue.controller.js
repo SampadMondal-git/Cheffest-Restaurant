@@ -92,7 +92,8 @@ export const exportRevenueReportPdf = async (req, res) => {
     doc.fontSize(14).text('Tax Summary');
     doc.fontSize(11).text(`Subtotal: ${formatCurrency(dashboard.taxSummary.subtotal)}`);
     doc.text(`GST/VAT: ${formatCurrency(dashboard.taxSummary.gstVat)}`);
-    doc.text(`Service Charge: ${formatCurrency(dashboard.taxSummary.serviceCharge)}`);
+    doc.text(`Optional Tips: ${formatCurrency(dashboard.taxSummary.tips)}`);
+    doc.text(`Round-off: ${formatCurrency(dashboard.taxSummary.roundOff)}`);
     doc.text(`Total Tax Collected: ${formatCurrency(dashboard.taxSummary.totalTaxCollected)}`);
     doc.text(`Final Revenue: ${formatCurrency(dashboard.taxSummary.finalRevenue)}`);
 

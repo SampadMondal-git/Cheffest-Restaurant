@@ -16,8 +16,8 @@ export type CartContextType = {
   clearCart: () => void;
   itemCount: number;
   subtotal: number;
-  gst: number;
-  serviceCharge: number;
+  cGst: number;
+  sGst: number;
   total: number;
   isOpen: boolean;
   open: () => void;

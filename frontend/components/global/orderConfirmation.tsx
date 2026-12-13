@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 
-export default function orderConfirmed() {
+export default function OrderConfirmed({ onBackToHome }: { onBackToHome?: () => void }) {
   return (
     <div className="my-12 flex items-center justify-center px-4">
       <div className="w-full max-w-3xl bg-[#fff6ea] rounded-2xl py-16 px-8 text-center flex flex-col items-center gap-8">
@@ -35,6 +35,7 @@ export default function orderConfirmed() {
         {/* Button */}
         <Link
           to="/"
+          onClick={onBackToHome}
           className="mt-4 bg-[#ff9900] hover:bg-[#ff8800] transition text-white font-semibold px-12 py-3 rounded-lg"
         >
           Back to Home

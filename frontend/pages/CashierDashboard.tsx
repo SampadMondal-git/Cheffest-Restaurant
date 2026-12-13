@@ -172,9 +172,6 @@ export default function CashierDashboard() {
     return matchesSearch;
   });
 
-  const paidCount = activeOrders.filter((order) => (order.payment?.[0]?.status ?? "pending") === "paid").length;
-  const pendingCount = activeOrders.filter((order) => (order.payment?.[0]?.status ?? "pending") === "pending").length;
-  const failedCount = activeOrders.filter((order) => (order.payment?.[0]?.status ?? "pending") === "failed").length;
   const orderSections = [
     {
       title: "Pending Payment",
@@ -225,22 +222,6 @@ export default function CashierDashboard() {
               <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
               Refresh
             </button>
-          </div>
-        </div>
-
-        {/* Stats */}
-        <div className="grid gap-4 md:grid-cols-3">
-          <div className="rounded-2xl border border-orange-100 bg-white p-4 shadow-sm">
-            <p className="text-sm text-gray-500">Paid</p>
-            <p className="mt-2 text-2xl font-bold text-green-600">{paidCount}</p>
-          </div>
-          <div className="rounded-2xl border border-orange-100 bg-white p-4 shadow-sm">
-            <p className="text-sm text-gray-500">Pending</p>
-            <p className="mt-2 text-2xl font-bold text-[#ff9900]">{pendingCount}</p>
-          </div>
-          <div className="rounded-2xl border border-orange-100 bg-white p-4 shadow-sm">
-            <p className="text-sm text-gray-500">Failed</p>
-            <p className="mt-2 text-2xl font-bold text-red-500">{failedCount}</p>
           </div>
         </div>
 

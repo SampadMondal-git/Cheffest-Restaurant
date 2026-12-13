@@ -16,7 +16,7 @@ export default function ConfirmationModal() {
   if (type === "none") return null;
 
   let Content: React.ReactNode = null;
-  if (type === "order") Content = <OrderConfirmed />;
+  if (type === "order") Content = <OrderConfirmed onBackToHome={() => setType("none")} />;
   if (type === "booking") Content = <BookingConfirmed />;
   if (type === "feedback") Content = <FeedbackConfirmed />;
 

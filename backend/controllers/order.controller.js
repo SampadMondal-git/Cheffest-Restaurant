@@ -71,7 +71,7 @@ export const getOrderStats = async (req, res) => {
 
 export const addOrder = async (req, res) => {
   try {
-    const { items, tableNumber, orderType, paymentMethod, specialInstructions } = req.body;
+    const { items, tableNumber, orderType, paymentMethod, specialInstructions, tipAmount = 0 } = req.body;
     const user = req.user.userId;
 
     if (specialInstructions !== undefined && typeof specialInstructions !== "string") {
@@ -103,6 +103,11 @@ export const addOrder = async (req, res) => {
       });
     }
 
+    if (typeof tipAmount !== "number" || !Number.isFinite(tipAmount) || tipAmount < 0) {
+      return res.status(400).json({ message: "Tip amount must be a non-negative number" });
+    }
+
+    const roundedTipAmount = +tipAmount.toFixed(2);
     const itemIds = items.map(i => i.item);
 
     const existingItems = await itemModel.find({
@@ -136,10 +141,9 @@ export const addOrder = async (req, res) => {
     const cGst = +(totalAmount * (gstRate / 2)).toFixed(2);
     const sGst = +(totalAmount * (gstRate / 2)).toFixed(2);
 
-    const serviceChargeRate = 0.10;
-    const serviceCharge = +(totalAmount * serviceChargeRate).toFixed(2);
-
-    const finalAmount = +(totalAmount + cGst + sGst + serviceCharge).toFixed(2);
+    const amountBeforeRoundOff = +(totalAmount + cGst + sGst + roundedTipAmount).toFixed(2);
+    const finalAmount = Math.round(amountBeforeRoundOff);
+    const roundOff = +(finalAmount - amountBeforeRoundOff).toFixed(2);
 
     let orderNumber;
 
@@ -165,7 +169,8 @@ export const addOrder = async (req, res) => {
       items: itemsWithPrice,
       cGst,
       sGst,
-      serviceCharge,
+      tipAmount: roundedTipAmount,
+      roundOff,
       totalAmount: finalAmount,
       payment: [{ method: paymentMethod || 'not selected', status: 'pending' }],
       orderType: orderType || 'dine-in',

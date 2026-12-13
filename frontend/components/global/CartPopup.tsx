@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback, useRef } from "react";
-import { X, Plus, Minus, ShoppingCart, Trash2, ArrowRight } from "lucide-react";
+import { X, Plus, Minus, ShoppingCart, Trash2, ArrowRight, Hash, Heart } from "lucide-react";
 import { useCart } from "../../src/contexts/useCart";
 import { createOrder } from "../../api/manageOrder";
 import { useConfirmation } from "../../src/contexts/useConfirmation";
@@ -8,21 +8,37 @@ import { getOptimizedCloudinaryUrl } from "../../utils/cloudinaryImage";
 import { isAxiosError } from "axios";
 
 export default function CartPopup() {
-  const { items, isOpen, close: contextClose, updateQty, removeItem, subtotal, gst, serviceCharge, total, clearCart } = useCart();
+  const { items, isOpen, close: contextClose, updateQty, removeItem, subtotal, cGst, sGst, total, clearCart } = useCart();
 
   const { setType } = useConfirmation();
 
   const navigate = useNavigate();
 
   const [checkoutOpen, setCheckoutOpen] = useState(false);
-  const [tableNumber, setTableNumber] = useState<number>(1);
+  const [tableNumber, setTableNumber] = useState("");
   const [specialInstructions, setSpecialInstructions] = useState("");
+  const [tipRate, setTipRate] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const tipAmount = +(subtotal * tipRate / 100).toFixed(2);
+  const amountBeforeRoundOff = +(total + tipAmount).toFixed(2);
+  const roundOff = +(Math.round(amountBeforeRoundOff) - amountBeforeRoundOff).toFixed(2);
+  const orderTotal = Math.round(amountBeforeRoundOff);
 
   // -------- Animation states --------
   const [active, setActive] = useState(false);     // is the panel visible (slide in/out)?
   const closingRef = useRef(false);                // prevent double-close triggers
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [isOpen]);
 
   // Trigger slide-in when cart opens
   useEffect(() => {
@@ -91,7 +107,7 @@ export default function CartPopup() {
         </div>
 
         {/* Content area */}
-        <div className="flex-1 overflow-y-auto px-6 py-6">
+        <div className="flex-1 overflow-y-auto overscroll-contain px-6 py-6">
           {items.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-full text-gray-500 space-y-4">
               <ShoppingCart className="w-16 h-16 text-gray-200" />
@@ -158,21 +174,67 @@ export default function CartPopup() {
         {items.length > 0 && (
           <div className="border-t border-gray-100 px-6 py-5 bg-white">
             <div className="space-y-2 mb-4">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between px-3">
                 <span className="text-base text-gray-500">Subtotal</span>
                 <span className="text-sm font-semibold text-gray-800">₹{subtotal.toFixed(2)}</span>
               </div>
-              <div className="flex items-center justify-between">
-                <span className="text-base text-gray-500">GST (5%)</span>
-                <span className="text-sm font-semibold text-gray-800">₹{gst.toFixed(2)}</span>
+              <div className="flex items-center justify-between px-3">
+                <span className="text-base text-gray-500">CGST (2.5%)</span>
+                <span className="text-sm font-semibold text-gray-800">₹{cGst.toFixed(2)}</span>
               </div>
-              <div className="flex items-center justify-between">
-                <span className="text-base text-gray-500">Service charge (10%)</span>
-                <span className="text-sm font-semibold text-gray-800">₹{serviceCharge.toFixed(2)}</span>
+              <div className="flex items-center justify-between px-3">
+                <span className="text-base text-gray-500">SGST (2.5%)</span>
+                <span className="text-sm font-semibold text-gray-800">₹{sGst.toFixed(2)}</span>
               </div>
-              <div className="flex items-center justify-between border-t border-gray-100 pt-3">
-                <span className="text-base font-semibold text-gray-700">Total</span>
-                <span className="text-2xl font-bold text-gray-800">₹{total.toFixed(2)}</span>
+              <div className="flex items-center justify-between rounded-lg border border-orange-100 bg-orange-50/70 px-3 py-2">
+                <span className="flex items-center gap-2 text-sm font-medium text-gray-700">
+                  <Heart className="h-4 w-4 text-[#ff9900]" aria-hidden="true" />
+                  Optional tip
+                </span>
+                <span className="text-sm font-bold tabular-nums text-[#ff9900]">₹{tipAmount.toFixed(2)}</span>
+              </div>
+              <div className="rounded-xl border border-orange-100 bg-orange-50/70 p-3">
+                <div className="flex items-center gap-2">
+                  <div>
+                    <p className="text-sm font-semibold text-gray-800">Choose a tip</p>
+                    <p className="text-xs text-gray-500">Select an amount for the team</p>
+                  </div>
+                </div>
+                <div className="mt-3 grid grid-cols-4 gap-2">
+                  {[0, 5, 10, 15].map((rate) => {
+                    const amount = +(subtotal * rate / 100).toFixed(2);
+                    const selected = tipRate === rate;
+                    return (
+                      <button
+                        key={rate}
+                        type="button"
+                        aria-pressed={selected}
+                        aria-label={rate === 0 ? "No tip" : `${rate}% tip, ₹${amount.toFixed(2)}`}
+                        onClick={() => setTipRate(rate)}
+                        className={`flex min-w-0 cursor-pointer flex-col items-center rounded-lg border px-1 py-2 transition-colors ${
+                          selected
+                            ? "border-[#ff9900] bg-white text-[#ff9900] shadow-sm"
+                            : "border-orange-100 bg-white/70 text-gray-600 hover:border-orange-300"
+                        }`}
+                      >
+                        <span className="text-xs font-semibold">{rate === 0 ? "No tip" : `${rate}%`}</span>
+                        <span className="mt-0.5 text-[10px] tabular-nums">₹{amount.toFixed(2)}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              <div className="space-y-2 border-t border-gray-100 pt-2">
+                <div className="flex items-center justify-between text-sm text-gray-500">
+                  <span>Round-off</span>
+                  <span className="font-medium tabular-nums text-gray-700">
+                    {roundOff > 0 ? "+" : ""}₹{roundOff.toFixed(2)}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-2xl font-bold text-gray-700">Total</span>
+                  <span className="text-2xl font-bold text-gray-800">₹{orderTotal.toFixed(2)}</span>
+                </div>
               </div>
             </div>
 
@@ -190,17 +252,29 @@ export default function CartPopup() {
             ) : (
               <div className="space-y-3">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700">Table number</label>
-                  <input
-                    type="number"
-                    min={1}
-                    value={tableNumber}
-                    onChange={(e) => setTableNumber(Number(e.target.value))}
-                    className="mt-1 w-full px-3 py-2 border rounded-lg"
-                  />
+                  <label htmlFor="table-number" className="block text-sm font-semibold text-gray-800">
+                    Table number
+                  </label>
+                  <div className="mt-1.5 flex items-center rounded-xl border border-gray-200 bg-gray-50 px-3 transition-colors focus-within:border-[#ff9900] focus-within:bg-white focus-within:ring-4 focus-within:ring-orange-100">
+                    <Hash className="h-5 w-5 shrink-0 text-gray-400" aria-hidden="true" />
+                    <input
+                      id="table-number"
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      value={tableNumber}
+                      onChange={(e) => setTableNumber(e.target.value.replace(/\D/g, "").replace(/^0+(?=\d)/, ""))}
+                      aria-describedby="table-number-hint"
+                      className="w-full bg-transparent px-3 py-2 text-base font-semibold text-gray-900 outline-none"
+                      placeholder="Enter table number"
+                    />
+                  </div>
+                  <p id="table-number-hint" className="mt-1 text-xs text-gray-500">
+                    Enter the number of your dining table.
+                  </p>
                 </div>
                 <div>
-                  <label htmlFor="special-instructions" className="block text-sm font-medium text-gray-700">
+                  <label htmlFor="special-instructions" className="block text-sm font-semibold text-gray-800">
                     Special instructions (optional)
                   </label>
                   <textarea
@@ -208,20 +282,23 @@ export default function CartPopup() {
                     value={specialInstructions}
                     onChange={(e) => setSpecialInstructions(e.target.value)}
                     maxLength={500}
-                    rows={3}
-                    placeholder="Allergies, substitutions, or other requests"
-                    className="mt-1 w-full resize-none rounded-lg border px-3 py-2"
+                    rows={2}
+                    placeholder="Allergies, spice level, or anything else we should know"
+                    aria-describedby="special-instructions-hint"
+                    className="mt-1.5 w-full resize-none rounded-xl border border-gray-200 bg-gray-50 px-3 py-3 text-sm text-gray-800 placeholder:text-gray-400 outline-none transition-colors focus:border-[#ff9900] focus:bg-white focus:ring-4 focus:ring-orange-100"
                   />
-                  <p className="mt-1 text-right text-xs text-gray-500">
-                    {specialInstructions.length}/500
-                  </p>
+                  <div className="mt-1 flex items-center justify-between gap-3 text-xs text-gray-500">
+                    <p id="special-instructions-hint">We’ll pass your note along to the kitchen.</p>
+                    <p className="shrink-0 tabular-nums">{specialInstructions.length}/500</p>
+                  </div>
                 </div>
                 {error && <div className="text-sm text-rose-600">{error}</div>}
                 <div className="flex gap-2">
                   <button
                     onClick={async () => {
                       setError(null);
-                      if (!Number.isInteger(Number(tableNumber)) || Number(tableNumber) <= 0) {
+                      const parsedTableNumber = Number(tableNumber);
+                      if (!/^\d+$/.test(tableNumber) || !Number.isSafeInteger(parsedTableNumber) || parsedTableNumber <= 0) {
                         setError("Table number must be a positive integer");
                         return;
                       }
@@ -236,8 +313,9 @@ export default function CartPopup() {
                       const payloadItems = items.map((it) => ({ item: it.id, quantity: it.qty }));
                       setLoading(true);
                       try {
-                        await createOrder(payloadItems, Number(tableNumber), specialInstructions);
+                        await createOrder(payloadItems, parsedTableNumber, specialInstructions, tipAmount);
                         clearCart();
+                        setTipRate(0);
                         handleClose();
                         setType("order");
                       } catch (err: unknown) {

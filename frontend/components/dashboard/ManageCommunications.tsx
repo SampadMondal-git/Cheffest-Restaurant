@@ -27,6 +27,7 @@ const contactStatusOptions: { value: CommunicationStatus; label: string }[] = [
 ];
 const feedbackStatusOptions: { value: CommunicationStatus; label: string }[] = [
 	{ value: "new", label: "New" },
+	{ value: "seen", label: "Seen" },
 	{ value: "reviewed", label: "Reviewed" },
 	{ value: "under-review", label: "Under Review" },
 	{ value: "action-required", label: "Action Required" },
@@ -141,6 +142,7 @@ function ManageCommunications() {
 	const [page, setPage] = useState(1);
 	const [records, setRecords] = useState<CommunicationRecord[]>([]);
 	const [selectedId, setSelectedId] = useState<string | null>(null);
+	const markingSeenIds = useRef(new Set<string>());
 	const [total, setTotal] = useState(0);
 	const [totalPages, setTotalPages] = useState(1);
 	const [updating, setUpdating] = useState(false);
@@ -216,6 +218,30 @@ function ManageCommunications() {
 		setSelectedId(null);
 	};
 
+	const selectRecord = async (record: CommunicationRecord) => {
+		setSelectedId(record._id);
+		if ((record.status ?? "new") !== "new") return;
+
+		const requestKey = `${kind}:${record._id}`;
+		if (markingSeenIds.current.has(requestKey)) return;
+		markingSeenIds.current.add(requestKey);
+		setError("");
+		try {
+			const updatedRecord = await updateCommunicationStatus(kind, record._id, "seen");
+			setRecords((currentRecords) =>
+				currentRecords.map((currentRecord) =>
+					currentRecord._id === record._id ? updatedRecord : currentRecord,
+				),
+			);
+			if (statusFilter === "new") setRefreshKey((key) => key + 1);
+		} catch (requestError) {
+			console.error("Failed to mark communication as seen", requestError);
+			setError("Could not mark this entry as seen. Please try again.");
+		} finally {
+			markingSeenIds.current.delete(requestKey);
+		}
+	};
+
 	const confirmStatusChange = async () => {
 		if (!selectedRecord || !pendingStatus) return;
 		setUpdating(true);
@@ -278,8 +304,14 @@ function ManageCommunications() {
 				<header className="mb-7 flex items-center gap-4">
 					<DashboardBackButton />
 					<div>
-						<p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#ff9900]">Admin</p>
-						<h1 className="text-2xl font-bold text-[#000000] sm:text-3xl">Manage Messages &amp; Feedback</h1>
+						<div className="inline-flex items-center gap-2 mb-2">
+							<div className="w-3 h-3 bg-green-500 rounded-full"></div>
+							<p className="text-sm font-semibold uppercase tracking-wide text-[#ff9900]">Communication Management</p>
+						</div>
+						<h1 className="text-4xl md:text-5xl lg:text-6xl font-bold leading-tight text-gray-900">
+							Manage Messages <span className="text-[#ff9900]">&amp; Feedback</span>
+						</h1>
+						<p className="mt-2 text-lg text-gray-600">Review and respond to customer messages and feedback.</p>
 					</div>
 				</header>
 
@@ -343,7 +375,7 @@ function ManageCommunications() {
 											<button
 												type="button"
 												aria-pressed={isSelected}
-												onClick={() => setSelectedId(record._id)}
+												onClick={() => void selectRecord(record)}
 												className="min-w-0 flex-1 cursor-pointer text-left"
 											>
 												<div className="min-w-0">

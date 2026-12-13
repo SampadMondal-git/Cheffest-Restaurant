@@ -23,6 +23,7 @@ type AuthContextType = {
   token: string | null;
   isAuthenticated: boolean;
   loading: boolean;
+  updateUser: (updates: Partial<User>) => void;
   login: (identifier: string, password: string, rememberMe?: boolean) => Promise<void>;
   signup: (
     name: string,
@@ -89,6 +90,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     clearAuthStorage();
     clearLogoutTimer();
   }, [clearLogoutTimer]);
+
+  const updateUser = useCallback((updates: Partial<User>) => {
+    setUser((currentUser) => {
+      if (!currentUser) return currentUser;
+      return { ...currentUser, ...updates };
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!user) return;
+
+    const storage = localStorage.getItem("token") ? localStorage : sessionStorage;
+    storage.setItem("user", JSON.stringify(user));
+  }, [user]);
 
   const clearServerSession = useCallback(async () => {
     try {
@@ -227,6 +242,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     token,
     isAuthenticated: Boolean(token && user),
     loading,
+    updateUser,
     login: doLogin,
     signup: doSignup,
     logout: doLogout,
