@@ -105,6 +105,8 @@ function Welcome({ title }: { title: string }) {
                                 src={restaurant}
                                 className="w-full h-full object-cover transform hover:scale-105 transition-transform duration-700"
                                 alt="Restaurant interior"
+                                fetchPriority="high"
+                                decoding="async"
                             />
                             <div className="absolute inset-0 bg-linear-to-t from-black/20 via-transparent to-transparent"></div>
 

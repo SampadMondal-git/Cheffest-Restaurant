@@ -31,7 +31,7 @@ function ManageOrders() {
     const [loading, setLoading] = useState<boolean>(true);
     const [error, setError] = useState<string | null>(null);
     const [selectedStatus, setSelectedStatus] = useState<string | null>(() =>
-        searchParams.get("status")
+        searchParams.get("status") ?? "pending"
     );
     const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
     const [showStatusModal, setShowStatusModal] = useState<boolean>(false);

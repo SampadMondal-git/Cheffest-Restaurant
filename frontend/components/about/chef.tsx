@@ -24,7 +24,9 @@ function Chef() {
                     <img
                         src={chefOne}
                         alt="Evan Mattew"
-                        className="h-40 w-40 md:h-65 md:w-65 rounded-lg shadow-xs object-cover"
+                        loading="lazy"
+                        decoding="async"
+                        className="h-40 w-40 md:h-65 md:w-65 rounded-lg bg-gray-200 shadow-xs object-cover"
                     />
                     <div className="chef-details text-center">
                         <h2 className="font-bold text-lg md:text-xl">Evan Mattew</h2>
@@ -37,7 +39,9 @@ function Chef() {
                     <img
                         src={chefTwo}
                         alt="Diane Clarkson"
-                        className="h-40 w-40 md:h-65 md:w-65 rounded-lg shadow-xs object-cover"
+                        loading="lazy"
+                        decoding="async"
+                        className="h-40 w-40 md:h-65 md:w-65 rounded-lg bg-gray-200 shadow-xs object-cover"
                     />
                     <div className="chef-details text-center">
                         <h2 className="font-bold text-lg md:text-xl">Diane Clarkson</h2>
@@ -50,7 +54,9 @@ function Chef() {
                     <img
                         src={chefThree}
                         alt="Dan Rafalin"
-                        className="h-40 w-40 md:h-65 md:w-65 rounded-lg shadow-xs object-cover"
+                        loading="lazy"
+                        decoding="async"
+                        className="h-40 w-40 md:h-65 md:w-65 rounded-lg bg-gray-200 shadow-xs object-cover"
                     />
                     <div className="chef-details text-center">
                         <h2 className="font-bold text-lg md:text-xl">Dan Rafalin</h2>
@@ -63,7 +69,9 @@ function Chef() {
                     <img
                         src={chefFour}
                         alt="Andrew Garfield"
-                        className="h-40 w-40 md:h-65 md:w-65 rounded-lg shadow-xs object-cover"
+                        loading="lazy"
+                        decoding="async"
+                        className="h-40 w-40 md:h-65 md:w-65 rounded-lg bg-gray-200 shadow-xs object-cover"
                     />
                     <div className="chef-details text-center">
                         <h2 className="font-bold text-lg md:text-xl">Andrew Garfield</h2>

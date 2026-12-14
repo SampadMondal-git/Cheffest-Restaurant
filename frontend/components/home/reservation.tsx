@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { BookTableForm } from "../../api/manageReservation";
 import TablePicker from "../reservation/table-picker";
+import reservationBackground from "../../src/assets/restaurant-image/restaurant-image-1.jpg";
 import {
   Calendar,
   Clock,
@@ -439,6 +440,14 @@ function Reservation() {
 
   return (
     <div className="reservation w-full min-h-[80vh] flex justify-center items-center relative">
+      <img
+        src={reservationBackground}
+        alt=""
+        aria-hidden="true"
+        loading="lazy"
+        decoding="async"
+        className="absolute inset-0 h-full w-full object-cover"
+      />
       {/* Success Alert (unchanged) */}
       {showSuccessAlert && (
         <div

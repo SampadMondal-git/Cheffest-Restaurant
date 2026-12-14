@@ -240,15 +240,6 @@ body {
     font-family: "Cormorant Infant", serif;
 }
 
-.reservation {
-    background: url("../src/assets/restaurant-image/restaurant-image-1.jpg")
-                no-repeat center center;
-    -webkit-background-size: cover;
-    -moz-background-size: cover;
-    -o-background-size: cover;
-    background-size: cover;
-}
-
 .hide-modal-scroll {
   scrollbar-width: none; /* Firefox */
   -ms-overflow-style: none; /* IE/Edge */

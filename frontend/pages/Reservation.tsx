@@ -3,7 +3,7 @@ import Gallery from '../components/about/gallery'
 
 function Reservation() {
     return (
-        <div className="w-full overflow-x-hidden">
+        <div className="w-full overflow-x-clip">
             <ReservationForm />
             <Gallery />
         </div>

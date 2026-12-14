@@ -7,6 +7,7 @@ import {
   CalendarDays,
   LogOut,
 } from "lucide-react";
+import { getOptimizedCloudinaryUrl } from "../../utils/cloudinaryImage";
 
 // ----------------------------------------------------------------------
 // Custom hook: detect clicks outside a given ref
@@ -172,8 +173,9 @@ const UserDropdown: React.FC<UserDropdownProps> = ({
       >
         {user.avatarUrl ? (
           <img
-            src={user.avatarUrl}
+            src={getOptimizedCloudinaryUrl(user.avatarUrl, 96)}
             alt={user.name}
+            decoding="async"
             className="w-full h-full rounded-full object-cover"
           />
         ) : (

@@ -6,6 +6,7 @@ import { useConfirmation } from "../../src/contexts/useConfirmation";
 import { useNavigate } from "react-router-dom";
 import { getOptimizedCloudinaryUrl } from "../../utils/cloudinaryImage";
 import { isAxiosError } from "axios";
+import foodCover from "../../src/assets/foods-images/food-cover.jpg";
 
 export default function CartPopup() {
   const { items, isOpen, close: contextClose, updateQty, removeItem, subtotal, cGst, sGst, total, clearCart } = useCart();
@@ -28,6 +29,7 @@ export default function CartPopup() {
   // -------- Animation states --------
   const [active, setActive] = useState(false);     // is the panel visible (slide in/out)?
   const closingRef = useRef(false);                // prevent double-close triggers
+  const historyEntryRef = useRef(false);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -54,6 +56,10 @@ export default function CartPopup() {
   const handleClose = useCallback(() => {
     if (closingRef.current) return;           // ignore if already closing
     closingRef.current = true;
+    if (historyEntryRef.current) {
+      historyEntryRef.current = false;
+      window.history.back();
+    }
     setCheckoutOpen(false);
     setError(null);
     setActive(false);                         // start slide-out
@@ -63,6 +69,29 @@ export default function CartPopup() {
       closingRef.current = false;
     }, 300);                                   // match transition duration (duration-300)
   }, [contextClose]);
+
+  useEffect(() => {
+    if (!isOpen || !window.matchMedia("(max-width: 767px)").matches) return;
+
+    if (!historyEntryRef.current) {
+      const currentState = window.history.state;
+      window.history.pushState(
+        typeof currentState === "object" && currentState !== null
+          ? { ...currentState, cartPopupOpen: true }
+          : { cartPopupOpen: true },
+        "",
+      );
+      historyEntryRef.current = true;
+    }
+
+    const handlePopState = () => {
+      historyEntryRef.current = false;
+      handleClose();
+    };
+
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, [isOpen, handleClose]);
 
   const handleNavigate = () => {
     handleClose();
@@ -128,7 +157,7 @@ export default function CartPopup() {
                   className="flex gap-4 p-3 rounded-xl border border-gray-100 bg-white shadow-sm hover:shadow-md transition-shadow"
                 >
                   <img
-                    src={it.image ? getOptimizedCloudinaryUrl(it.image, 160) : "/src/assets/foods-images/food-cover.jpg"}
+                    src={it.image ? getOptimizedCloudinaryUrl(it.image, 160) : foodCover}
                     alt={it.name}
                     className="w-20 h-20 object-cover rounded-lg"
                   />

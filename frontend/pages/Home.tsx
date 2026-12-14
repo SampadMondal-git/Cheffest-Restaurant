@@ -13,7 +13,7 @@ function App() {
 }, []);
 
   return (
-    <div className="w-full overflow-x-hidden">
+    <div className="w-full overflow-x-clip">
       <Welcome title="Cheffest" />
       <Info />
       <Story />

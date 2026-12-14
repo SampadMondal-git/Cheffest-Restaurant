@@ -1,6 +1,6 @@
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useRef, useState } from "react";
-import { Eye, EyeOff } from "lucide-react";
+import { CircleAlert, Eye, EyeOff, X } from "lucide-react";
 import { useAuth } from "../src/contexts/useAuth";
 
 const Login = () => {
@@ -12,7 +12,10 @@ const Login = () => {
   const toastTimerRef = useRef<number | null>(null);
 
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { login } = useAuth();
+  const isSessionExpired = searchParams.get("reason") === "expired";
+  const requiresSignIn = searchParams.get("reason") === "required";
 
   const showToast = (message: string) => {
     setToastMessage(message);
@@ -56,50 +59,45 @@ const Login = () => {
 
   return (
     <div className="flex min-h-[70vh] w-full flex-col items-center justify-center px-4 py-8 text-center sm:px-6 lg:px-8">
+      {(isSessionExpired || requiresSignIn) && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="mb-5 flex w-full max-w-3xl items-start gap-3 rounded-xl border border-orange-100 bg-orange-50 p-4 text-left shadow-sm sm:px-5"
+        >
+          <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-orange-100 text-[#ff9900]">
+            <CircleAlert className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <div>
+            <p className="font-semibold text-gray-800">
+              {isSessionExpired ? "Your session has expired" : "Sign-in required"}
+            </p>
+            <p className="mt-1 text-sm leading-5 text-gray-600">
+              {isSessionExpired
+                ? "Please sign in again to continue."
+                : "Please sign in to access the page you requested."}
+            </p>
+          </div>
+        </div>
+      )}
       {toastMessage && (
         <div
           role="alert"
           aria-live="assertive"
-          className="fixed top-6 left-1/2 z-50 flex w-[min(92vw,420px)] -translate-x-1/2 items-start gap-3 rounded-xl border border-red-200 bg-white p-4 text-[#ff9900] shadow-2xl"
+          className="fixed left-1/2 top-6 z-50 flex w-[min(92vw,440px)] -translate-x-1/2 items-start gap-3 rounded-2xl border border-red-200 bg-white p-4 text-red-700 shadow-xl shadow-red-950/10"
         >
-          <svg
-            className="mt-0.5 h-6 w-6 shrink-0 text-[#ff9900]"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2"
-              d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-            />
-          </svg>
+          <CircleAlert className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
           <div className="flex-1">
-            <p className="font-medium">Login failed</p>
+            <p className="font-semibold">Unable to sign in</p>
             <p className="mt-1 text-sm text-gray-600">{toastMessage}</p>
           </div>
           <button
             type="button"
             onClick={() => setToastMessage(null)}
             aria-label="Close login error"
-            className="rounded-md p-1 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 cursor-pointer"
+            className="rounded-lg p-1 text-gray-400 transition hover:bg-red-50 hover:text-red-700"
           >
-            <svg
-              className="h-5 w-5"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-                d="M6 18L18 6M6 6l12 12"
-              />
-            </svg>
+            <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
       )}

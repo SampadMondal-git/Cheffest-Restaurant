@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import Loader from "../global/loader";
 import { getOptimizedCloudinaryUrl } from "../../utils/cloudinaryImage";
+import { optimizeImageFile } from "../../utils/optimizeImageFile";
 import DashboardBackButton from "./DashboardBackButton";
 
 /* -------------------- Types -------------------- */
@@ -224,6 +225,8 @@ function ManageItems() {
   const [showAddPanel, setShowAddPanel] = useState(false);
   const [form, setForm] = useState(initialForm);
   const [preview, setPreview] = useState<string | null>(null);
+  const [imageMessage, setImageMessage] = useState<string | null>(null);
+  const [isOptimizingImage, setIsOptimizingImage] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
@@ -273,6 +276,7 @@ function ManageItems() {
     setShowAddPanel(false);
     setEditingItem(null);
     setPreview(null);
+    setImageMessage(null);
     setError(null);
   };
 
@@ -318,13 +322,48 @@ function ManageItems() {
     }
   };
 
-  const handleImageChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setForm((prev) => ({ ...prev, image: file }));
-      const reader = new FileReader();
-      reader.onloadend = () => setPreview(reader.result as string);
-      reader.readAsDataURL(file);
+  const handleImageChange = async (e: ChangeEvent<HTMLInputElement>) => {
+    const input = e.target;
+    const file = input.files?.[0];
+    input.value = "";
+    if (!file) return;
+
+    setError(null);
+    setImageMessage(null);
+    setIsOptimizingImage(true);
+
+    try {
+      const optimizedFile = await optimizeImageFile(file);
+      const previewDataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          if (typeof reader.result === "string") {
+            resolve(reader.result);
+          } else {
+            reject(new Error("The selected image preview could not be created."));
+          }
+        };
+        reader.onerror = () => {
+          reject(reader.error ?? new Error("The selected image preview could not be created."));
+        };
+        reader.readAsDataURL(optimizedFile);
+      });
+
+      setForm((prev) => ({ ...prev, image: optimizedFile }));
+      setPreview(previewDataUrl);
+      setImageMessage(
+        optimizedFile === file
+          ? "Original kept because it is already smaller."
+          : `Image optimized to ${(optimizedFile.size / 1024).toFixed(0)} KB.`,
+      );
+    } catch (imageError) {
+      setError(
+        imageError instanceof Error
+          ? imageError.message
+          : "The selected image could not be optimized.",
+      );
+    } finally {
+      setIsOptimizingImage(false);
     }
   };
 
@@ -341,6 +380,7 @@ function ManageItems() {
     setEditingItem(null);
     setForm(initialForm);
     setPreview(null);
+    setImageMessage(null);
     setShowAddPanel(true);
   };
 
@@ -356,13 +396,18 @@ function ManageItems() {
       isAvailable: item.isAvailable,
       image: null,
     });
-    setPreview(item.images.length > 0 ? item.images[0].secure_url : null);
+    setPreview(
+      item.images.length > 0
+        ? getOptimizedCloudinaryUrl(item.images[0].secure_url, 600)
+        : null,
+    );
+    setImageMessage(null);
     setShowAddPanel(true);
   };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!form.name || !form.price) return;
+    if (!form.name || !form.price || isOptimizingImage) return;
 
     setLoading(true);
     setError(null);
@@ -825,28 +870,47 @@ function ManageItems() {
                 <label className="block text-sm font-medium text-gray-700 mb-2">Image</label>
                 <div
                   onClick={() => fileInputRef.current?.click()}
-                  className="border-2 border-dashed border-gray-300 rounded-xl p-3 text-center cursor-pointer hover:border-[#ff9900] transition-colors h-20 sm:h-28 flex items-center justify-center"
+                  className={`border-2 border-dashed border-gray-300 rounded-xl p-3 text-center transition-colors h-20 sm:h-28 flex items-center justify-center ${isOptimizingImage ? "cursor-wait opacity-70" : "cursor-pointer hover:border-[#ff9900]"}`}
                 >
                   {preview ? (
                     <img
                       src={preview}
                       alt="Preview"
+                      decoding="async"
                       className="max-h-full object-contain rounded-lg"
                     />
                   ) : (
                     <div className="flex flex-col items-center text-gray-400">
-                      <UploadCloud size={24} />
-                      <p className="text-xs mt-1">Click to upload</p>
+                      {isOptimizingImage ? (
+                        <div
+                          role="status"
+                          className="flex items-center gap-2 text-sm text-gray-500"
+                        >
+                          <span className="h-5 w-5 animate-spin rounded-full border-2 border-orange-200 border-t-[#ff9900]" />
+                          Optimizing image...
+                        </div>
+                      ) : (
+                        <>
+                          <UploadCloud size={24} />
+                          <p className="text-xs mt-1">Click to upload</p>
+                        </>
+                      )}
                     </div>
                   )}
                   <input
                     type="file"
-                    accept="image/*"
+                    accept="image/jpeg,image/png,image/webp,image/avif"
                     ref={fileInputRef}
                     onChange={handleImageChange}
                     className="hidden"
+                    disabled={isOptimizingImage}
                   />
                 </div>
+                {imageMessage && (
+                  <p role="status" className="mt-1 text-xs text-green-700">
+                    {imageMessage}
+                  </p>
+                )}
                 {editingItem && !form.image && preview && (
                   <p className="text-xs text-gray-400 mt-1">
                     Current image will be kept unless a new one is uploaded.
@@ -956,10 +1020,10 @@ function ManageItems() {
                 </button>
                 <button
                   type="submit"
-                  disabled={loading}
+                  disabled={loading || isOptimizingImage}
                   className="flex-1 sm:flex-none px-3 sm:px-6 py-2 bg-[#ff9900] hover:bg-[#ff8800] text-white font-medium rounded-lg shadow-lg shadow-orange-200 transition disabled:opacity-70 cursor-pointer whitespace-nowrap"
                 >
-                  {loading ? "Saving..." : editingItem ? "Update Item" : "Add Item"}
+                  {isOptimizingImage ? "Optimizing image..." : loading ? "Saving..." : editingItem ? "Update Item" : "Add Item"}
                 </button>
               </div>
             </form>

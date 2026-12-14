@@ -345,7 +345,9 @@ function PopularDishes() {
           <img
             src={imageUrl}
             alt={item.name}
-            className="w-full h-56 sm:h-64 lg:h-74 object-cover"
+            loading="lazy"
+            decoding="async"
+            className="w-full h-56 sm:h-64 lg:h-74 bg-gray-100 object-cover"
             onClick={() => openDetailModal(item)}
           />
           {dietType === "veg" && (

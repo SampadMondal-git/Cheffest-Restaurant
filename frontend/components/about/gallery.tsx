@@ -20,12 +20,16 @@ function Gallery() {
                     <img
                         src="https://images.unsplash.com/photo-1528605248644-14dd04022da1?auto=format&fit=crop&w=1200&q=80"
                         alt=""
-                        className="h-48 md:h-full w-full object-cover"
+                        loading="lazy"
+                        decoding="async"
+                        className="h-48 md:h-full w-full bg-gray-200 object-cover"
                     />
                     <img
                         src="https://images.unsplash.com/photo-1528605248644-14dd04022da1?auto=format&fit=crop&w=1200&q=80"
                         alt=""
-                        className="h-48 md:h-full w-full object-cover"
+                        loading="lazy"
+                        decoding="async"
+                        className="h-48 md:h-full w-full bg-gray-200 object-cover"
                     />
                 </div>
 
@@ -34,7 +38,9 @@ function Gallery() {
                     <img
                         src="https://images.unsplash.com/photo-1528605248644-14dd04022da1?auto=format&fit=crop&w=1200&q=80"
                         alt=""
-                        className="h-64 md:h-full w-full object-cover"
+                        loading="lazy"
+                        decoding="async"
+                        className="h-64 md:h-full w-full bg-gray-200 object-cover"
                     />
                 </div>
 
@@ -43,12 +49,16 @@ function Gallery() {
                     <img
                         src="https://images.unsplash.com/photo-1528605248644-14dd04022da1?auto=format&fit=crop&w=1200&q=80"
                         alt=""
-                        className="h-48 md:h-full w-full object-cover"
+                        loading="lazy"
+                        decoding="async"
+                        className="h-48 md:h-full w-full bg-gray-200 object-cover"
                     />
                     <img
                         src="https://images.unsplash.com/photo-1528605248644-14dd04022da1?auto=format&fit=crop&w=1200&q=80"
                         alt=""
-                        className="h-48 md:h-full w-full object-cover"
+                        loading="lazy"
+                        decoding="async"
+                        className="h-48 md:h-full w-full bg-gray-200 object-cover"
                     />
                 </div>
             </div>
